@@ -1,0 +1,117 @@
+{
+ "from": "AltNav website, public folder",
+ "sources": [
+  {
+   "file": "apps.js",
+   "sha256": "f5b522477ceaab2582e7a7cdc691c851c245a85d8b64ebb70ca0627120e468ff"
+  },
+  {
+   "file": "index.html",
+   "sha256": "a98893afda4126aff29356b3c2b04db87f683f9015b7eb6d545843fcfa129bae"
+  },
+  {
+   "file": "wheel.js",
+   "sha256": "f6edc6b9be8a99bc38f5ec8a790321b119fbcb26e170e4a30e9b1eaf08b8649b"
+  },
+  {
+   "file": "style.css",
+   "sha256": "11c7b18c4e89e3aa3c7ebeb7f418f1e73994a96ec6591f297c7e061ce41287ae"
+  },
+  {
+   "file": "apps.css",
+   "sha256": "e941b75938d85fdc058f0c9bc729edb782c1afe2f31ad95834685c8e9a8dc6e8"
+  },
+  {
+   "file": "fonts/geist-latin.woff2",
+   "sha256": "3e202996e48d06daec2a1e70414902897107df770d6330c4c599190fa3fa9831"
+  },
+  {
+   "file": "fonts/Geist-OFL.txt",
+   "sha256": "6a873c900f584109b13ae0aaf81d6e3cf0a68751a216b03f7b6c68d547057bb4"
+  },
+  {
+   "file": "demo/wall-mac.webp",
+   "sha256": "cdc4552e26ef882ca696d044cf6c57d7427cfc2d9b908d432f52c9ec7b13c9d2"
+  },
+  {
+   "file": "demo/wall-pc.webp",
+   "sha256": "c2472f2f06bff191bb7697c9caeec05d2ae295bef51d8cd1d9110bcb7744869d"
+  },
+  {
+   "file": "demo/photos.webp",
+   "sha256": "b44589a341f72b94a9616f8ffe8657422d1c3830491dfdc194804c0919b3c254"
+  },
+  {
+   "file": "demo/coast.webp",
+   "sha256": "3c0934ee1c777caf82d5e942ad63fdd7249bf354468c3aba8b65d5946561f4f1"
+  },
+  {
+   "file": "demo/pc-buttons.svg",
+   "sha256": "065dbde423b80b384ba22b7428540a85c9560e8d7042a67b7a095a1ca5cd3a73"
+  },
+  {
+   "file": "demo/mac/files.webp",
+   "sha256": "6d6e790f0bd897ee2f4b09608d516f88466d694f09e25a5a84e262cdce78c4bc"
+  },
+  {
+   "file": "demo/mac/globe.webp",
+   "sha256": "bcf5b9fe1045b02e9f3ffff9a260c0b5386d6af7ae23b183d3b25161746a614e"
+  },
+  {
+   "file": "demo/mac/shell.webp",
+   "sha256": "4abd25ebb7864dcb0954757118ada17b61da23168df92986f6140cb91eb6fa99"
+  },
+  {
+   "file": "demo/mac/code.webp",
+   "sha256": "259dc3ef6b81e19c3d9202e7396549c809c98cd20a1b53b4aa0bbccaf0657080"
+  },
+  {
+   "file": "demo/mac/chat.webp",
+   "sha256": "0a13fdb66b01da899d8980aa05f8651f25da926c74471921c1aa95eeb1c1df06"
+  },
+  {
+   "file": "demo/mac/vinyl.webp",
+   "sha256": "934b1939dabda6344d62ca118acbb4471d021011b85921dc4db480a89ab5b4a2"
+  },
+  {
+   "file": "demo/mac/notebook.webp",
+   "sha256": "849ab32908b77b9c4703c9dc319fe68ed1641a45efca6b66dda24cd739acefe9"
+  },
+  {
+   "file": "demo/mac/post.webp",
+   "sha256": "2e0c02984eeaa53411ed70b5786d8ca81b085d3b7c23110b8ee2a5fe7849cc76"
+  },
+  {
+   "file": "demo/pc/files.webp",
+   "sha256": "20cf529815853eee15e7ac9aaa5a1d966bdc9c59124d985e606672476c45512e"
+  },
+  {
+   "file": "demo/pc/globe.webp",
+   "sha256": "ba8b66d31d47653336efe2c780e0f4dc8c91db459f0413df0cf2b6cdc8fd4905"
+  },
+  {
+   "file": "demo/pc/shell.webp",
+   "sha256": "09ff6be6f1108794320addda9e21b57d29562e584fc9d29d6a6b135b20190bb5"
+  },
+  {
+   "file": "demo/pc/code.webp",
+   "sha256": "cdd94a089701375752d3d51c4891a73b357f8a225654385561bdb7516d451b18"
+  },
+  {
+   "file": "demo/pc/chat.webp",
+   "sha256": "5dd57aa9051042f779f95e9e31b3ac93feeba493b811389ff4a019c04544b24a"
+  },
+  {
+   "file": "demo/pc/vinyl.webp",
+   "sha256": "6211e5ad3cebbfca1e6ddc7787ecb24a058e73af330cadb6d08ad6132f24c67b"
+  },
+  {
+   "file": "demo/pc/notebook.webp",
+   "sha256": "8386aa39fa18ac43b4ccb7f529023b088efe8fc8537a033f15d7b04f7f4cdd6b"
+  },
+  {
+   "file": "demo/pc/post.webp",
+   "sha256": "8c1d1eac0b9675238af731d56b1bd14bc9c77f4a6513adb6fd0eb970192b10ec"
+  }
+ ]
+}

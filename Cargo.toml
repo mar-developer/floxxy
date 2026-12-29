@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["core", "studio", "windows"]
+members = ["core", "studio", "web", "windows"]
 
 [workspace.dependencies]
 libm = { version = "0.2.16", default-features = false }

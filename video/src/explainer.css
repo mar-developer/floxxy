@@ -1,0 +1,26 @@
+@font-face { font-family: Schibsted; font-weight: 400 900; src: url("../public/font/schibsted-grotesk.woff2") format("woff2"); }
+*, ::before, ::after { box-sizing: border-box; }
+.film { --blue: #3d5fe0; --ease: linear; --font: Geist, sans-serif; background: #fffbed; font-family: Schibsted; }
+
+/* The desktop is the whole picture: no laptop around it, no notch, nothing moving by itself. */
+.film .screen { width: 1280px; height: 720px; aspect-ratio: auto; margin: 0; border-radius: 0; --hid: 0px; }
+.film .bar::after { display: none; }
+.film .screen * { transition: none !important; }
+
+/* For use away from the website: the whole film above its captions, never under them. */
+.framed { background: #fffbed; }
+.framed .film { overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 6px #422c22; }
+.caption { position: absolute; left: 0; right: 0; bottom: 0; height: 176px; display: grid; place-items: center; color: #35291f; font: 750 58px/1.14 Schibsted; letter-spacing: -.012em; text-align: center; white-space: nowrap; }
+.caption .now { color: #a44820; }
+
+.name { position: absolute; left: 1340px; top: 758px; padding: 20px 38px 24px; background: #fffbed; border: 5px solid #35291f; border-radius: 26px; color: #35291f; transform-origin: 0 0; }
+.name b { display: block; font: 850 76px/1 Schibsted; letter-spacing: -.02em; }
+.name span { display: block; margin-top: 8px; font: 600 38px/1.1 Schibsted; }
+
+.card { position: absolute; inset: 0; background: #bde8fb; color: #35291f; text-align: center; }
+.card::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 250px; background: #8fc06a; border-top: 8px solid #6fa04e; }
+.card svg { height: 270px; margin: 0 7px; overflow: visible; }
+.card h1 { position: absolute; left: 0; right: 0; top: 110px; margin: 0; font-size: 0; }
+.card p { position: absolute; left: 0; right: 0; margin: 0; }
+.card .what { top: 452px; font: 800 76px/1.1 Schibsted; letter-spacing: -.02em; }
+.card .where { top: 562px; font: 650 50px/1.1 Schibsted; }

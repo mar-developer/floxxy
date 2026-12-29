@@ -1,0 +1,19 @@
+/* The night's sky, behind the sleeping hen. */
+#night { position: relative; isolation: isolate }
+.heavens { position: absolute; inset: 0; z-index: -1; overflow: clip; fill: white; pointer-events: none }
+.heavens svg { position: absolute }
+.dots { inset: 0; width: 100%; height: 100% }
+.dots circle { transform-box: fill-box; transform-origin: center }
+.moon { width: calc(120 * var(--u)); left: 10%; top: 13% }
+@media (max-width: 36rem) {
+  /* Clear of both sleepers' letters. */
+  .moon { width: calc(70 * var(--u)); left: auto; right: 5%; top: 3.5% }
+}
+
+/* A press shows at once. Only letting go is eased. A bird's label keeps its
+   size, or the next bird's picture would come over it and take the click. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.paused) :is(button, a, summary, label > *) { transition: scale .16s, translate .16s }
+  :root :is(button:enabled, a):active, :root fieldset:enabled label:active > :not(input) { scale: .96; transition: none }
+  :root summary:active { translate: 0 2px; transition: none }
+}

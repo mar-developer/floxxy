@@ -1,0 +1,107 @@
+/* The flock as a yard to walk along. Everything here waits for walk.js.
+   Without it, or with reduced motion, the plain grid in yard.css stands. */
+.pose { display: none }
+.yarded {
+  --day: var(--sky);
+  --far: var(--blue);
+  --near: white;
+  --near-ink: var(--navy);
+  --second: var(--blue);
+}
+main #flock.yarded { padding: 0 }
+.yarded .view {
+  position: relative;
+  height: min(clamp(34rem, 45vw, 42rem), max(22rem, 100svh));
+  overflow: clip;
+  background: var(--day);
+}
+.yarded.held .view { position: sticky; top: 0; height: 100vh; touch-action: pan-y pinch-zoom }
+.sky { display: none }
+.yarded .sky { display: block }
+.sky > *, .ground { position: absolute; will-change: transform; pointer-events: none }
+.yarded .walk { position: absolute; inset: 0; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none }
+.yarded .walk::-webkit-scrollbar { display: none }
+.held .walk { overflow: hidden }
+.yarded .track { position: relative; height: 100% }
+.held .track { will-change: transform }
+
+.clouds, .hills { overflow: visible }
+.clouds { left: 0; top: 0; width: calc(3000 * var(--u)); fill: white }
+.dusk, .dark { inset: 0 auto 0 0; width: calc(100% + 300 * var(--u)); fill: var(--blue) }
+.dark { fill: var(--navy) }
+.dusk::after, .dark::after { content: ""; position: absolute; inset: 0 0 0 calc(299 * var(--u)); background: var(--blue) }
+.dark::after { background: var(--navy) }
+.dusk > svg, .dark > svg { position: absolute; left: 0; top: 0; width: calc(300 * var(--u)); height: 100% }
+.dark .stars { left: calc(330 * var(--u)); width: calc(1400 * var(--u)); height: auto; fill: white; z-index: 1 }
+.sun { width: calc(130 * var(--u)); left: calc(-65 * var(--u)); top: calc(-65 * var(--u)); fill: var(--orange) }
+.hills { left: 0; bottom: calc(340 * var(--u)); width: calc(4400 * var(--u)); fill: var(--far) }
+.hills .late { fill: var(--navy) }
+.ground { display: none }
+.yarded .ground { display: block; left: 0; bottom: 0; width: 100%; height: calc(800 * var(--u)); will-change: auto }
+.one { fill: var(--near) }
+.blades, .two { fill: var(--second) }
+.grain, .three, .lamp { fill: var(--orange) }
+.fence, .feed, .wall { fill: white }
+.trough, .four, .hole { fill: var(--navy) }
+.side { fill: var(--blue) }
+.roof, .ramp { fill: var(--sky) }
+
+.yarded .heading { position: absolute; left: 0; padding-left: var(--gutter); top: calc(62 * var(--u)); display: block; margin: 0 }
+.yarded .heading p { margin-top: .75rem; max-width: 19em }
+.yarded fieldset { display: block; margin: 0; max-width: none }
+.yarded h3 {
+  position: absolute;
+  bottom: min(40 * var(--u), 62 * var(--u) - 1rem);
+  line-height: 1.05;
+  font-size: max(1.375rem, calc(56 * var(--u)));
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+.yarded .lineup { display: contents }
+.yarded .breed:nth-child(1) { --at: 100; color: var(--near-ink) }
+.yarded .breed:nth-child(2) { --at: 1220; color: white }
+.yarded .breed:nth-child(3) { --at: 2230; color: var(--navy) }
+.yarded .breed:nth-child(4) { --at: 3340; color: white }
+.yarded h3 { left: calc((var(--at) - var(--shift)) * var(--u)) }
+.yarded label {
+  position: absolute;
+  left: calc((var(--x) - var(--shift) - var(--w)) * var(--u));
+  bottom: calc(var(--y) * var(--u) - var(--name));
+  width: calc(2 * var(--w) * var(--u));
+  height: calc(var(--h) * var(--u) + var(--name));
+  --name: calc(2.15rem + 26 * var(--u));
+  --w: 100;
+  --h: 160;
+}
+.yarded label[data-body=rooster] { --w: 112; --h: 200 }
+.yarded label[data-body=chick] { --w: 66; --h: 88 }
+.yarded label img, .yarded label > canvas {
+  position: absolute;
+  inset: auto auto calc(var(--name) - 66 * var(--u)) 50%;
+  width: calc(330 * var(--u));
+  height: auto;
+  max-width: none;
+  margin-left: calc(-165 * var(--u));
+}
+/* The empty edge of a picture may lie over the next bird. */
+.yarded label img { pointer-events: none }
+.yarded .near .pose {
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--name) - 89.286 * var(--u));
+  width: calc(357.143 * var(--u));
+  height: calc(357.143 * var(--u));
+  margin-left: calc(-178.571 * var(--u));
+  pointer-events: none;
+}
+.yarded .pose canvas { position: absolute; left: 0; top: 0; height: auto }
+.yarded .near.posed img, .yarded .turning .pose { visibility: hidden }
+.yarded label span { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); white-space: nowrap; z-index: 1 }
+.yarded .breed:nth-child(3) input:enabled:checked ~ span { background: white }
+
+@media (pointer: coarse) {
+  .swiping #chase { opacity: 0 }
+}
+/* Where the sleeping hen is inside her picture. */
+#nest .body { position: absolute; inset: 45% 20% 18% }

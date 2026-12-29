@@ -14,3 +14,7 @@ target/
 /docs/BRIEF.md
 /docs/PLAN.md
 /.private/
+
+# Desktop installers are build inputs and outputs, never source.
+*.dmg
+*.exe

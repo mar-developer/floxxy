@@ -1,0 +1,451 @@
+:root {
+  --navy: #35291f;
+  --blue: #493621;
+  --ink: #35291f;
+  --quiet: #493621;
+  --orange: #ffb431;
+  --sky: #bde8fb;
+  --first: var(--sky);
+  --header: clamp(3.4rem,8vh,5rem);
+  --big: 1.95;
+}
+header { background: var(--first); z-index: 1500; padding-inline: 3vw }
+nav a { background: #265444; color: white }
+.brand img { border-radius: 45% }
+.yard .pitch,.journey .yard .pitch { position: absolute; text-align: center; pointer-events: none; left: 0; width: 100%; top: 24%; font-size: clamp(1.125rem,2.1vw,2.25rem) }
+.blocks { top: 2.4%; bottom: auto; width: min(54vw,82vh); z-index: 1040 }
+.block svg g { fill: #a44820 }
+.block svg > use { fill: #ffb332 }
+.block:nth-child(3) svg > use { fill: #fffdf0 }
+.yard .clouds { z-index: 0 }
+.yard .clouds i:nth-child(2) { right: 11%; top: 10% }
+.yard .clouds i:last-child { right: 1%; top: 22% }
+.yard .clouds i:first-child { top: 11% }
+.model { position: absolute; pointer-events: none; overflow: visible; transform-origin: 0 0; transform: scale(calc(var(--model) * var(--size))) }
+.lawn { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.yard .perch { top: 76%; z-index: 760 }
+.foot { z-index: 1200; bottom: 3%; font-size: clamp(1rem,1.65vw,1.45rem) }
+.foot > *, .foot a, #corn span { background: #fffbed; border-radius: .55em; padding: .28em .8em; color: var(--ink) }
+.foot > * { border-bottom: .16em solid #bd8548 }
+#corn { display: grid; position: absolute; left: 66%; top: 64%; translate: -50% 0; z-index: 1100; gap: .35rem; font-size: clamp(1rem,1.45vw,1.5rem); font-weight: 800; line-height: 1.16; letter-spacing: -.03em }
+#corn span { position: relative; padding: .55em .8em; text-wrap: balance }
+#corn span::after { content: ''; position: absolute; left: 48%; top: 100%; border: .47em solid transparent; border-top-color: #fffbed }
+#corn svg { width: clamp(5rem,8vw,9rem); margin: auto; overflow: visible }
+html:not(.playing) #corn { visibility: hidden }
+.journey .rail > #chase { position: absolute; width: 100%; pointer-events: none }
+#chase { z-index: 760 }
+.moved.at-fence #chase canvas { --magnify: 1.42 }
+@media (max-aspect-ratio: 1/1) {
+  .blocks { top: 5%; width: 91vw; grid-template-columns: repeat(6,1fr) }
+  .yard .pitch,.journey .yard .pitch { top: calc(6% + 19vw); font-size: clamp(1rem,4.8vw,1.7rem) }
+  .yard .clouds i:first-child { top: 22% }
+  .yard .clouds i:nth-child(2) { top: 24% }
+  .redbarn { left: 16% !important; --size: .61 !important }
+  .yard .yard-fence { top: 48% !important }
+  .yard .perch { top: 75%; left: 36% }
+  #corn { left: 73%; top: 59%; width: 39%; font-size: 1rem }
+  .foot { font-size: .92rem }
+  :root { --big: 1.7 }
+}
+@media (max-height: 510px) {
+  .blocks { top: 0; width: 63vh }
+  .yard .pitch,.journey .yard .pitch { top: 24%; font-size: 1rem }
+  #corn { top: 55%; font-size: .875rem; width: 9rem; left: 68% }
+  #corn svg { width: 4rem }
+  .foot { bottom: 2%; font-size: .9rem }
+}
+#corn.pecked span { opacity: 0 }
+
+/* Give each gesture a legible instruction where the action is. */
+#try h2 { position: absolute; left: 6%; top: 6%; z-index: 1000; font-size: clamp(2.3rem,5vw,5rem) }
+#try .resting { position: absolute; top: 16%; width: 80%; left: 6%; z-index: 1000 }
+#try button, #barn button, #try a, #barn a { z-index: 1050 }
+#try button span,#barn button span,#barn #knock span,.next-stop,#barn a {
+  width: max-content; max-width: 35vw; padding: .52em .8em; background: #fffbed;
+  color: #35291f; line-height: 1.14; letter-spacing: -.025em; font-weight: 800;
+  font-size: clamp(.95rem,min(1.55vw,2.4vh),1.5rem); border-radius: .55em; rotate: none;
+}
+#try #line { left: 10%; width: 52%; height: 28%; top: 29%; cursor: grab }
+#try #line::before,#try #line::after { width: max(.85vw,9px); background: #9b5f37; height: 91% }
+#try #line span { top: -29%; position: absolute; color: #35291f; background: #fffbed; rotate: 0deg; padding: .45em .7em }
+#try #line .rope path { stroke: #754329; stroke-width: 3 }
+#try #line .washing { width: min(18%,15vh) }
+#try #line .washing:nth-of-type(3) path:first-child { fill: #507db1 }
+#try #line .washing:nth-of-type(3) path + path { fill: #2b4f80 }
+#try #line .washing:nth-of-type(5) { left: 71% }
+#try #line .washing:nth-of-type(6) { left: 84% }
+#try #sack, #try #dig, #try #pinwheel { display: flex; flex-direction: column; gap: .4rem; rotate: none }
+#try #sack svg { rotate: -8deg }
+#try #pinwheel { width: min(18vw,25vh); right: 14%; bottom: 54%; flex-direction: column-reverse }
+#pinwheel svg { margin-bottom: 0; rotate: 10deg }
+#pinwheel::before { top: 58%; bottom: -9%; background: #855532 }
+#pinwheel svg path:first-child { fill: #df4530 }
+#pinwheel svg g:nth-child(2n) path:first-child { fill: #ffa628 }
+#dig .worm path:first-child { stroke: #ec765f }
+#dig svg > path:last-child { fill: #c18652 }
+#try .scramble { z-index: 720; top: 62%; translate: -50% -69%; bottom: auto; width: min(100%,156vh) }
+#try .scatter { z-index: 1070 }
+#try .next-stop,#barn > a { border-bottom: .16em solid #bd8548; z-index: 1100 }
+#barn #knock { left: 39%; top: 50%; bottom: auto; right: auto; translate: -50% -50%; height: min(21vh,17vw); width: min(22vw,32vh); overflow: visible }
+#barn #knock span { position: relative; flex: none; rotate: -4deg }
+#barn .loft .panes { transform-origin: center; transform-box: fill-box }
+#barn.open .loft .panes { transform: scaleX(.02) }
+.playing #barn .loft .panes { transition: transform .21s ease-out }
+#barn #butterfly { left: 74%; top: 13%; translate: -50% 0 }
+#barn #butterfly svg { width: min(10vw,13vh) }
+#barn #butterfly svg path:first-child { fill: #ff922e }
+
+#barn #knock.open span { rotate: 0deg; top: -75%; font-size: 1rem }
+#try .lawn, #barn .lawn { z-index: 0 }
+#try .next-stop, #barn > a { right: 3% }
+@media (max-aspect-ratio: 4/5) {
+  #try h2 { font-size: clamp(1.75rem,8vw,3.25rem); top: 5% }
+  #try #line { width: 52%; left: 5%; top: 29%; height: 20% }
+  #try #line span { top: -50% }
+  #try #line .washing { width: 23% }
+  #try #pinwheel { width: 28vw; right: 6%; bottom: 64% }
+  #try button span,#barn button span,#barn #knock span,#try #line span { padding: .45em; font-size: clamp(.8125rem,3.6vw,1.1rem); max-width: 43vw }
+  #barn #butterfly { left: 71%; top: max(60px,4%) }
+  #barn #butterfly svg { width: 17vw }
+  #barn #knock { width: 44vw; height: 15vh }
+  #barn #knock span { max-width: 59vw }
+  #barn .loft { left: 50% !important; --size: 1.46 !important }
+}
+@media (max-height: 530px) {
+  #try h2 { font-size: 1.5rem }
+  #try #line span { top: -43% }
+  #try button span,#barn button span,#barn #knock span,#try #line span { font-size: .82rem }
+}
+.yarded { --day: #bde8fb; --far: #86b758; --near: #a8d36d; --near-ink: #35291f; --second: #699844 }
+.yarded .blades { fill: #46783f }
+.yarded .breed:nth-child(2) { color: #302117 }
+.yarded .two { fill: #f3ce88 }
+.yarded .three { fill: #b5cf74 }
+.yarded .four { fill: #273744 }
+.yarded .dark, .yarded .hills .late { fill: #1a2d48 }
+.yarded .dark::after { background: #1a2d48 }
+.yarded .dusk { fill: #f6ad70 }
+.yarded .dusk::after { background: #f6ad70 }
+main #night { background: #1a2d48 }
+#night .model { filter: brightness(.50); z-index: -1 !important }
+#night::after { display: none }
+#night p { background: #1a2d48; padding: .4em; border-radius: 1em }
+main #get { position: relative; isolation: isolate; background: var(--sky); color: var(--ink) }
+#get .lawn { z-index: -2 }
+#get .model { z-index: -1 !important }
+#questions, footer { background: #fcf6df }
+#questions { position: relative }
+#questions summary span { background: #fff }
+#questions details[open] summary span { background: #35291f }
+
+#barn a,#try .next-stop { max-width: none; white-space: nowrap }
+#try .model,#barn .model { max-width: none }
+#try .washing:nth-of-type(4) { width: 22% }
+#night { overflow: clip }
+#night p { background: transparent }
+#watch { color: white }
+#try .scatter .quill { background: #fff5e0 }
+#try .scatter .quill:nth-child(2n) { background: #ca6232 }
+#corn:focus-visible { outline-offset: 8px }
+#corn.pecked svg { position: relative; z-index: 1 }
+#barn #knock.open { width: min(24vw,35vh) }
+#barn .loft .panes { transform-origin: left center }
+.journey .rail > #chase { z-index: 800 }
+@media (max-aspect-ratio: 4/5) {
+  #barn #knock span { font-size: clamp(.85rem,4vw,1.125rem) }
+}
+
+#questions summary span { color: #35291f }
+#questions details[open] summary span { color: white }
+@media (max-width: 42rem) {
+  .foot > *, .foot a { padding-inline: .55em }
+}
+@media (max-width: 370px) {
+  .foot > *, .foot a { padding-inline: .25em; font-size: .84rem }
+}
+@media (max-height: 510px) and (min-width: 560px) {
+  .journey .blocks { width: 60vh }
+  .journey .yard .pitch { top: 26%; font-size: .95rem }
+}
+@media (max-width: 599px) {
+  .journey .yard .pitch { top: calc(7% + 19vw) }
+  #try .resting { top: 13%; font-size: .94rem; line-height: 1.25 }
+}
+html:not(.playing) #try button span,html:not(.playing) #barn button span { visibility: hidden }
+.yard.tossing #corn { visibility: hidden }
+
+/* Only the camera crops the farm. All the stops share one moving field.
+   The separate grass drawings belong to the vertical reading layout. */
+.terrain { display: none; position: absolute; inset: 0; height: 100%; pointer-events: none }
+.journey .terrain { display: block; will-change: transform }
+.journey .rail > :is(.gate,#demo,#try,#barn,#flock,#night,#get),
+.journey .rail .yard, .journey #flock .view {
+  overflow: visible; background: none;
+}
+.journey .lawn, .held .ground > path, .held .ground > .grain,
+.held .sky > :not(.sun) { display: none }
+.journey .yard .clouds { overflow: visible }
+.journey .yard .clouds i:last-child { display: none }
+.journey .gate { position: relative }
+.journey .rail .yard { height: calc(100% - var(--header)) }
+.journey .held .walk { z-index: 990; position: absolute }
+.held .ground { overflow: visible }
+.held .breed:nth-child(4) { color: #35291f }
+.held .breed h3, .held label span { background: #fffbed; border-radius: .4em; padding-inline: .32em }
+.held .breed h3 { padding-block: .12em }
+.journey #night .model { filter: brightness(.55) }
+.journey #night p, .journey #watch { position: relative; z-index: 1050; color: white }
+.journey #night p { background: #233b3b; max-width: min(76vw,27em) }
+
+.journey #try .scatter { z-index: 930 }
+.journey .rail > #chase { overflow: clip }
+
+/* Each bird has its own place in the depth order. The transparent chase
+   wrapper must not turn the family into a single flat layer. */
+.journey .rail > #chase:not([hidden]) { display: contents }
+.journey .rail > #chase canvas { translate: var(--pan,0px) 0; pointer-events: none }
+.journey #chase canvas.follower { --magnify: 1 }
+.forager { position: absolute; inset: 0; pointer-events: none }
+.forager canvas { position: absolute; top: 0; left: 0 }
+html:not(.playing) .forager { visibility: hidden }
+@media (pointer: coarse) {
+  .journey .rail > #chase.reading canvas, .swiping #chase canvas { opacity: 0 }
+}
+
+/* Look down from the coop doors into the yard for help and credits. */
+#get .down, #questions .goodbye a {
+  border-radius: 1.5em; font-weight: 800; color: white; text-decoration: none;
+  padding: .45em 1.1em; min-height: 44px; background: #265444;
+}
+main #install { padding-block: clamp(3.5rem,6vw,5rem); background: #fcf6df }
+#install > * { max-width: 44rem; margin-inline: auto }
+#install h2 { font-size: clamp(2rem,4vw,3rem) }
+#install h3 { margin-top: 2rem }
+#install p { margin-top: .75em }
+#install a { text-decoration: underline; text-underline-offset: .2em }
+main #questions { padding-block: clamp(3.5rem,6vw,5rem) }
+#install + #questions { padding-top: 2rem }
+#questions .answers { margin: 0 auto 2.5rem }
+#questions summary span { display: inline-flex; align-items: center; gap: .5em; border-bottom: .13em solid #d6ae75 }
+#questions summary span::after {
+  content: ''; flex: 0 0 .36em; height: .36em; border-bottom: .11em solid;
+  border-right: .11em solid; transform: translateY(-.1em) rotate(45deg);
+}
+#questions details[open] summary span::after { transform: translateY(.1em) rotate(225deg) }
+#questions summary:hover span { background: #ffcd71; color: #35291f }
+#questions summary:hover span::before { border-left-color: #ffcd71 }
+#questions .answer { text-align: left; max-width: 36rem; margin-inline: auto }
+footer { justify-content: center; text-align: center; padding-block: 1.25rem; border-color: #e5d9b7 }
+footer .maker, footer p { display: flex; flex-wrap: wrap; align-items: center; justify-content: center }
+footer .maker { gap: .4em }
+footer .maker a { font-weight: 800 }
+.goodbye { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 1rem }
+footer a:focus-visible { outline-color: #222 }
+@media (max-width: 42rem) {
+  #questions .answers { margin-top: 1rem }
+  #questions summary span { padding: .75em; font-size: clamp(1rem,4.9vw,1.25rem) }
+  #questions .answer p { padding-block: .55em 1em }
+}
+
+/* The lane passes the front doors before the camera turns downwards. */
+.journey main #get { isolation: auto }
+.journey main #get .model { z-index: 100 !important }
+.journey #get::after {
+  content: ''; position: absolute; pointer-events: none; inset: auto 0 -1px;
+  height: 10%; background: #fcf6df; z-index: 20;
+  clip-path: ellipse(50% 38% at 50% 100%);
+}
+
+/* Keep two clear bands for the four notes on square and short phones. */
+@media (max-height: 530px) {
+  .journey .blocks { top: 3% }
+  .journey .yard .pitch { top: 23% }
+  .journey .yard .redbarn { top: 44% !important }
+
+  .journey .yard #corn { left: 71% }
+  .journey .yard #corn span { font-size: .84rem }
+}
+@media (max-width: 559px) {
+  #try #line { width: 51%; left: 5%; height: 18%; top: 30% }
+  #try #line span { top: -51% }
+  #try #pinwheel { right: 8%; top: 17%; bottom: auto; width: min(26vw,18vh) }
+  #try #line span, #try button span { max-width: 44vw; font-size: clamp(.8125rem,3.4vw,.96rem) }
+  #try #pinwheel span { max-width: 39vw }
+  #try h2 { top: 4%; font-size: clamp(1.52rem,7.8vw,2rem) }
+  #barn #butterfly { left: 72%; top: 3% }
+}
+@media (max-width: 559px) and (max-height: 630px) {
+  .journey .blocks { width: min(86vw,69vh); top: 3% }
+  .journey .yard .pitch { top: 21%; font-size: 1rem }
+  .journey .yard #corn { left: 76%; width: 38% }
+
+  .journey #try #line .washing { width: 20% }
+  .journey #try #line span { top: -65% }
+  .journey #try #pinwheel { right: 11% }
+  .journey #try #pinwheel span { max-width: 40vw }
+  .journey #try .next-stop { bottom: 1.5% }
+}
+@media (min-width: 560px) and (max-height: 510px) {
+  .journey .blocks { width: 60vh; top: 2% }
+  .journey .yard .pitch { top: 20%; font-size: .94rem }
+  .journey .yard #corn { width: 25%; left: 73% }
+  .journey .yard #corn svg { width: min(10vw,14vh) }
+}
+/* Keep the full width of each letter between the toolbar and the tagline. */
+@media (min-width: 560px) and (max-height: 380px) {
+  .journey .block { height: 14vh }
+  .journey .block svg { transform: rotate(var(--tilt)) scaleY(.87) }
+}
+@media (max-width: 359px) {
+  .journey #try #pinwheel { right: 12% }
+  .journey #try #pinwheel span { font-size: .78rem; max-width: 42vw }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .playing :is(#try,#barn) button:enabled:hover > span, .playing #corn:hover > span { background: #fff2c7 }
+}
+@media (max-width: 559px) {
+  #try #pinwheel { right: 12% }
+  .journey #try #line span { max-width: 42vw }
+}
+@media (max-height: 339px) {
+  .yard .perch { top: 77% }
+  .yard .pitch { top: 19% }
+}
+#line { touch-action: auto; cursor: auto }
+#try #line .shirt { pointer-events: auto; touch-action: none; cursor: grab }
+.journey .rail #chase.hanging canvas:not(.follower) { z-index: 1080 !important }
+#try #pinwheel:focus-visible .desktop { display: none }
+#try #pinwheel:focus-visible .phone { display: inline }
+#get .down, #barn > a, #try .next-stop { text-decoration: none }
+
+.utilities { display: flex; gap: inherit; align-items: center }
+.utilities.along {
+  position: absolute; top: .5rem; right: .6rem; border-radius: 2em;
+  background: #fffbed; gap: 0; padding: 0 .2rem;
+}
+.utilities.along #sound > span { display: none }
+.utilities.along #pause { font-size: 0; gap: 0 }
+.utilities.along #pause::before { display: block }
+.utilities.along button { border-radius: 50% }
+.utilities.along button:focus-visible { outline-offset: -3px }
+#chase canvas, .forager canvas { will-change: transform }
+@media (max-width: 559px) {
+  .utilities.along { top: 4px; right: 4px }
+  .journey #try h2 { left: 4%; max-width: 63%; font-size: min(6.9vw,2rem) }
+  .journey #barn #butterfly { left: 64%; top: max(56px,7%) }
+  .journey #night .moon { left: 7%; top: 6% }
+}
+@media (max-height: 540px) {
+  .utilities.along { top: 3px; right: 3px }
+  .journey #barn #butterfly { left: 69% }
+}
+.static-barn { position: absolute; width: min(52vw,58vh); top: 49%; left: 45%; translate: -50% -50% }
+.yard .static-barn { width: min(32vw,45vh); left: 16%; top: 54% }
+html:not(.journey):not(.ready) .yard, html:not(.journey):not(.ready) main :is(#try,#barn,#get) {
+  background: linear-gradient(#bde8fb 45%, #a4ce64 45% 68%, #f5d698 68% 86%, #95c257 86%);
+}
+
+html:not(.ready) .watch-note { display: none }
+/* As the farm passes below the toolbar, leave the same clear strip over
+   each incoming heading and note, even halfway between stops. */
+.journey .held .view { z-index: 1000 }
+.journey #try h2 { top: max(55px,6%) }
+.journey .held .heading { top: max(55px,6%) }
+@media (max-height: 620px) {
+  .journey #try h2 { font-size: min(6.6vw,1.5rem) }
+  .journey #try #pinwheel { top: 17%; bottom: auto }
+}
+@media (min-width: 560px) and (max-height: 530px) {
+  .journey #try #line span { top: -20% }
+  .journey #try #pinwheel { top: max(55px,12%); width: min(14vw,21vh) }
+  .journey #try h2 { font-size: 1.25rem }
+}
+
+/* The middle of the path stays open. The toys stand on its two verges. */
+#night .lawn { z-index: -2 }
+.journey .yard #corn { top: var(--grain-y); translate: -50% calc(-100% + min(2vw,2vh)) }
+@media (min-aspect-ratio: 1/1) { #try #pinwheel { right: 19% } }
+#try #sack, #try #dig { flex-direction: row; translate: none; width: auto; bottom: 5%; gap: 1vw }
+#try #sack { left: 8% }
+#try #dig { left: 49% }
+#try #sack svg { width: min(9vw,13vh) }
+#try #dig svg { width: min(15vw,21vh) }
+#try #sack span, #try #dig span { flex: none }
+@media (max-aspect-ratio: 6/5) {
+  #try #sack, #try #dig { flex-direction: column; bottom: 12%; gap: 0; translate: -50% 0 }
+  #try #sack { left: 25% }
+  #try #dig { left: 73% }
+  #try #sack svg { width: min(18vw,8vh) }
+  #try #dig svg { width: min(27vw,14vh) }
+  #try .next-stop { bottom: 1.5% }
+}
+@media (max-height: 560px) and (max-aspect-ratio: 6/5) {
+  #try #sack, #try #dig { bottom: 14% }
+  #try #sack svg { width: 7vh }
+  #try #dig svg { width: 11vh }
+  #try #dig span, #try #sack span { padding-block: .25em }
+}
+@media (min-aspect-ratio: 6/5) and (max-width: 920px) {
+  #try #sack { left: 3% }
+  #try #dig { left: 36% }
+  #try #dig svg { width: 10vw }
+  #try #sack span, #try #dig span { font-size: .8rem }
+}
+
+/* The bird can walk in front without taking a press meant for Try me. */
+.pitch h1 { position: relative; z-index: 1150; font-size: inherit }
+.listen {
+  position: relative; z-index: 540; pointer-events: auto; margin: 3.6svh auto 0;
+  width: 6.8em; font-size: clamp(1.125rem,min(2.65vw,4svh),2.875rem);
+  font-weight: 800; line-height: 1.05; color: var(--ink); background: var(--orange);
+  border-radius: .48em; border-bottom: .15em solid #ae591d;
+}
+#try-me {
+  width: 100%; padding: .34em .25em 1.14em; letter-spacing: -.04em;
+  border-radius: inherit; gap: .3em;
+}
+#try-me svg { width: 1em; height: 1em }
+#call-note {
+  position: absolute; inset: auto 0 .41em; pointer-events: none;
+  font-size: max(.75rem,.58em); font-weight: 600; letter-spacing: -.02em;
+}
+.listen:hover { background: #ffc454 }
+@media (prefers-reduced-motion: no-preference) {
+  .listen:has(:active) { translate: 0 2px }
+}
+@media (max-aspect-ratio: 1/1) {
+  .listen { font-size: clamp(1.125rem,min(5.8vw,3.6svh),2.6rem); margin-top: clamp(2.7svh,32svh - 41vw,13svh) }
+}
+@media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 4/5) {
+  .yard .blocks { width: 78vw }
+  .yard .pitch, .journey .yard .pitch { top: calc(6% + 16vw); font-size: clamp(1rem,4vw,1.5rem) }
+  .yard .redbarn { top: 49% !important }
+  .yard .yard-fence { top: 51% !important }
+}
+@media (max-width: 559px) {
+  .yard .redbarn { left: 16% !important; --size: .55 !important }
+  .yard .yard-fence { left: 73% !important; top: 48% !important; --size: .6 !important }
+}
+@media (max-height: 640px) {
+  .listen { margin-top: 1.7svh }
+  .journey { --big: 1.15 }
+  .moved.at-fence #chase canvas { --magnify: 1.15 }
+}
+@media (max-height: 469px) {
+  :root { --big: .96 }
+  .yard .yard-fence { left: 76% !important }
+  .moved.at-fence #chase canvas { --magnify: .96 }
+}
+#solo { display: none; position: absolute; width: min(145%,66vw,39svh); aspect-ratio: 264/218; left: 50%; top: 80%; translate: -60% -80% }
+/* In a short window, stand to the left of Try me so a raised wing and
+   the sleep marks both have room above the bird. */
+@media (min-width: 560px) and (max-height: 469px) {
+  #solo { width: min(145%,46svh); left: calc(50% - 5rem) }
+}
+#solo canvas { position: absolute; top: 0; left: 0 }
+.calling #solo { display: block }
+.calling .perch img, .calling #chase canvas { visibility: hidden }
+@media (max-height: 640px) {
+  html:not(.journey) .yard { height: max(285px,100svh - var(--header)) }
+  html:not(.journey) .perch { width: min(65vw,40svh); top: 73% }
+}

@@ -1,0 +1,221 @@
+header { padding: 0 4vw; position: relative; z-index: 5; font-weight: 700 }
+:root { --header: clamp(4rem,10svh,6rem); --bird: 84px; --big: 3.35 }
+nav a { padding: .35rem 1rem; background: var(--ink); color: var(--first); border-radius: 2rem }
+.yard, .preview .yard {
+  height: clamp(580px,calc(100svh - var(--header)),1440px);
+  min-height: 0; padding: 0; display: block; overflow: clip;
+}
+.yard .clouds { position: absolute; width: 100%; left: 0; bottom: 0; height: 54%; pointer-events: none }
+.yard .clouds { height: 100% }
+.yard .clouds i { position: absolute; background: white; width: 14vw; height: 2.8vw; border-radius: 5vw 5vw 0 0 }
+.yard .clouds i::before,.yard .clouds i::after { content: ""; position: absolute; width: 50%; aspect-ratio: 1; bottom: 0; left: 16%; border-radius: 100%; background: inherit }
+.yard .clouds i::after { left: 54%; width: 34% }
+.yard .clouds i:first-child { top: 17%; left: -4% }
+.yard .clouds i:nth-child(2) { top: 12%; right: 5%; scale: .68 }
+.yard .clouds i:last-child { top: 37%; right: -1%; transform: scale(.7) }
+.blocks {
+  position: absolute; bottom: 48%; width: min(86vw,128svh,1720px);
+  display: grid; grid-template-columns: repeat(6,1fr); min-width: calc(6 * 44px);
+  left: 50%; transform: translateX(-50%);
+}
+/* Tilt the cutouts, keeping the six tap targets side by side. */
+.block { user-select: none; cursor: grab; position: relative }
+.block:enabled { touch-action: pan-y pinch-zoom }
+.journey .block:enabled { touch-action: pinch-zoom }
+.block svg { display: block; width: 100%; transform: rotate(var(--tilt)); overflow: visible; pointer-events: none }
+.block:disabled { cursor: default }
+.block.grip { cursor: grabbing; z-index: 3 }
+.block:nth-child(1) { --tilt: -9deg }
+.block:nth-child(2) { --tilt: 4deg }
+.block:nth-child(3) { --tilt: -7deg }
+.block:nth-child(4) { --tilt: 7deg }
+.block:nth-child(5) { --tilt: -4deg }
+.block:nth-child(6) { --tilt: 8deg }
+.yard .perch {
+  position: absolute; height: auto; width: calc(var(--big) * 2.2 * var(--bird)); top: 87%;
+  left: 50%; right: auto; transform: translate(-50%,-80%); pointer-events: none;
+}
+.yard .perch img { width: 100% }
+#chase canvas { transform-origin: 50% 72%; --magnify: var(--big); transition: --magnify .42s cubic-bezier(.2,.8,.3,1), opacity .15s }
+.moved #chase canvas { --magnify: 1 }
+.moved.at-fence #chase canvas { --magnify: 1.48 }
+html:not(.moved) #chase.reading { opacity: 1 }
+.foot { position: absolute; z-index: 5; pointer-events: none; inset: auto 4vw 4%; color: white; padding: 0; font-size: clamp(1rem,1.6vw,1.65rem); font-weight: 800; letter-spacing: -.035em }
+.foot a { color: white }
+.foot > * { pointer-events: auto; background: var(--navy); border-radius: 1em; padding-inline: .35em }
+.foot a span,#reset span:first-child { font-size: 1.5em; color: var(--orange) }
+.paused #reset { visibility: hidden }
+@media (max-height: 740px) { :root { --big: 2.55 } }
+@media (max-aspect-ratio: 4/5) {
+  .blocks { grid-template-columns: repeat(3,1fr); width: min(83vw,48svh); bottom: 45% }
+  :root { --big: 2.45 }
+}
+@media (max-width: 600px) {
+  :root { --bird: 60px; --header: 4rem }
+  .brand { font-size: 1.15rem }
+  nav a { padding: .2rem .65rem }
+  nav { gap: .25rem; font-size: .8125rem }
+}
+@media (max-width: 360px) { .brand img { display: none } }
+@media (prefers-reduced-motion: reduce) { #chase canvas { transition: none } }
+@property --magnify { syntax: "<number>"; inherits: false; initial-value: 1 }
+
+/* The washing shares its ground with the feeding birds. */
+main #try {
+  height: clamp(640px,100svh,1350px); padding: 0;
+  background: var(--navy); color: white; position: relative; overflow: clip;
+}
+#try button { display: block; position: absolute; color: var(--navy); font-weight: 800; font-size: clamp(1rem,2vw,2.25rem); letter-spacing: -.04em; line-height: 1.2; user-select: none }
+#try button svg { width: 100%; display: block; overflow: visible; pointer-events: none }
+#try button span { display: block; position: relative }
+#try button:disabled { cursor: default }
+#line { inset: 22% 0 auto; height: 30%; touch-action: none; cursor: grab; z-index: 1 }
+#line:active { cursor: grabbing }
+#line .rope { position: absolute; inset: 0; height: 100% }
+#try .washing { width: min(14%,18svh); position: absolute; transform-origin: 50% 0; translate: -50% 0 }
+.washing:nth-of-type(2) { left: 6%; top: 7%; rotate: 11deg }
+.washing:nth-of-type(3) { left: 29%; top: 25%; rotate: 5deg }
+.washing:nth-of-type(4) { left: 50%; top: 30% }
+.washing:nth-of-type(5) { left: 66%; top: 26%; rotate: -7deg }
+.washing:nth-of-type(6) { left: 75%; top: 22%; rotate: -9deg }
+#try #line span { top: calc(30% + min(6.5vw,9svh)); position: absolute; color: white; left: 50%; translate: -50% 0; rotate: -7deg; background: var(--navy); padding: .08em .43em }
+#sack { width: min(16vw,21svh); left: 11%; bottom: 24%; rotate: -9deg; transform-origin: 50% 80% }
+#pinwheel { width: min(20vw,26svh); right: 5%; bottom: 24% }
+#pinwheel::before { content: ''; position: absolute; top: 50%; bottom: 16%; width: 6%; background: var(--navy); left: 47% }
+#pinwheel svg { position: relative; margin-bottom: 10% }
+#dig { width: min(21vw,31svh); left: 50%; translate: -50% 0; bottom: 17% }
+.worm { transform: translateY(70px); visibility: hidden }
+.found .worm { transform: none; visibility: visible }
+.scramble { position: absolute; bottom: 23%; left: 50%; width: min(100%, 156svh); translate: -50% 0; aspect-ratio: 900/240; pointer-events: none }
+.scramble .scene, .scatter { position: absolute; inset: 0; overflow: visible; pointer-events: none }
+.scatter { z-index: 2 }
+.scatter i { position: absolute; width: clamp(8px,1vw,16px); aspect-ratio: 1.25; background: var(--orange); border-radius: 30% 65% }
+.scatter .quill { width: clamp(14px,2vw,34px); aspect-ratio: .45; border-radius: 100% 0; background: white }
+.scatter .quill:nth-child(odd) { background: var(--sky) }
+.scatter .quill::before { content: ''; position: absolute; left: 42%; top: 12%; height: 100%; width: 10%; background: var(--navy); rotate: 17deg }
+@media (max-aspect-ratio: 4/5) {
+  #line { top: 28%; height: 20% }
+  #try .washing { width: 23vw }
+  #try #line span { top: calc(30% + 9.4vw) }
+  .washing:nth-of-type(3) { left: 26% }
+  .washing:nth-of-type(5) { left: 71% }
+  .washing:nth-of-type(6) { left: 88% }
+  #sack { width: 25vw; left: 5%; bottom: 34% }
+  #pinwheel { width: 35vw; right: 1%; bottom: 34% }
+  #dig { width: 35vw; bottom: 18% }
+  .scramble { width: 152%; bottom: 26% }
+}
+
+#try #line:active { scale: 1 }
+.washing:nth-of-type(2),.washing:nth-of-type(5),.washing:nth-of-type(6) { margin-left: -1% }
+@media (max-width: 360px) {
+  .yard,.preview .yard { height: max(490px,calc(100svh - var(--header))) }
+  :root { --big: 2 }
+  .yard .perch { top: 85% }
+}
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 6/5) {
+  .blocks { width: 94vw }
+}
+.resting { display: none }
+html:not(.playing) .resting { display: block; text-wrap: balance; font-size: clamp(.9375rem,1.4vw,1.3125rem) }
+html:not(.playing) #line { top: 26% }
+
+/* The hatch writes a second chick in the sky. Sunrise leads to the two coops. */
+main #night { min-height: min(100svh,70rem); overflow: clip; padding-bottom: clamp(6rem,12vw,13rem) }
+.dipper { width: min(22vw,19rem); top: 15%; right: 5%; rotate: 12deg }
+#night::after { content: ''; position: absolute; width: 115%; height: 18vw; top: calc(100% - 8vw); border-radius: 50%; background: var(--orange); z-index: -1 }
+@media (max-width: 36rem) {
+  .dipper { top: 9%; left: 5%; width: 30vw }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .playing details[open] img { rotate: -9deg; translate: 0 -8% }
+  .playing details img { transition: rotate .25s, translate .25s }
+}
+#questions, footer { color: var(--navy); background: var(--sky) }
+#questions { text-align: center }
+#questions h2 { font-size: clamp(2.5rem,6vw,6rem) }
+.answers { display: grid; grid-template-columns: repeat(3,1fr); align-items: start; column-gap: 4%; max-width: 72rem; margin: 1.5rem auto 3rem }
+summary { display: flex; flex-direction: column; align-items: center; cursor: pointer; font-weight: 800; line-height: 1.18; letter-spacing: -.035em; font-size: clamp(1.05rem,2vw,1.75rem) }
+summary::-webkit-details-marker { display: none }
+summary img { width: 86%; max-width: 16rem; height: auto; margin-bottom: -6% }
+summary span { background: white; padding: .85em 1.2em; border-radius: 2em; position: relative; text-wrap: balance }
+summary span::before { content: ''; position: absolute; left: 60%; top: -.68em; border: .8em solid transparent; border-left-color: white; rotate: 17deg }
+details[open] span { background: var(--navy); color: white }
+details[open] span::before { border-left-color: var(--navy) }
+.answer p { padding: 1.25em .5em; text-wrap: pretty }
+#questions a { font-weight: 800; text-decoration: underline; text-underline-offset: .25em }
+@media (max-width: 42rem) {
+  .answers { grid-template-columns: 1fr; gap: 1rem }
+  summary { flex-direction: row; font-size: 1.25rem }
+  summary img { width: 34%; margin: 0 }
+  summary span::before { left: -.64em; top: 42%; rotate: -95deg }
+  details:nth-child(2) summary { flex-direction: row-reverse }
+  details:nth-child(2) span::before { right: -.64em; left: auto; rotate: 85deg }
+}
+
+/* The vertical document is a ruler. The middle stretch belongs to the
+   existing flock, with a farm on either side of it. */
+.route { position: relative }
+.journey .lens { position: sticky; top: 0; height: 100vh; overflow: clip; touch-action: pan-y pinch-zoom }
+.journey .rail { display: flex; height: 100%; will-change: transform }
+.journey .rail > * { flex: 0 0 100%; min-width: 0; height: 100%; overflow: clip }
+.journey .distance { position: absolute; height: 100%; width: 1px; pointer-events: none }
+.journey .gate { background: var(--sky) }
+.journey .yard { height: calc(100vh - var(--header)) }
+.journey #chase { position: fixed }
+.journey main #night { min-height: 0; padding-block: 1rem }
+.journey #nest { max-width: min(90vw,76vh) }
+.journey #night::after { inset: 0 -12% 0 auto; height: 100%; width: 18% }
+main #try { background: var(--sky); color: var(--navy) }
+#try .rope path { stroke: var(--navy) }
+#try .washing:nth-of-type(3) path:first-child { fill: var(--blue) }
+#try .washing:nth-of-type(3) path + path { fill: var(--navy) }
+.yard .clouds { top: 0 }
+.journey .rail > :focus { outline: none }
+@media (max-width: 599px) {
+  .journey .yarded .heading { top: 5vh }
+  .journey .yarded .heading p { max-width: 75vw }
+  .journey .yarded h3 { font-size: clamp(1.65rem,7vw,2.8rem) }
+}
+
+/* Bright paper field, from the near side of the fence into the barnyard. */
+.foot > *, .foot a { color: var(--navy); background: white }
+.foot a span,#reset span:first-child { color: var(--blue) }
+.next-stop, #barn > a { position: absolute; right: 6vw; bottom: 4%; color: var(--navy); font-weight: 800; font-size: clamp(1rem,1.65vw,1.65rem) }
+main #barn { height: min(100vh,90rem); min-height: 470px; position: relative; overflow: clip; background: var(--sky) }
+.journey main #barn { height: 100%; min-height: 0 }
+#knock { position: absolute; inset: 54.8% 21.72% 4.17%; overflow: hidden; gap: 0 }
+#knock span { position: absolute; max-width: 90%; font-weight: 800; font-size: clamp(1rem,2vw,2rem); padding: .45em .7em; background: var(--navy); color: white; rotate: -6deg; line-height: 1.1 }
+#knock.open span { rotate: 0deg; top: 5%; font-size: 1rem }
+#butterfly { position: absolute; left: 77%; top: 19%; font-size: clamp(1rem,2vw,2rem); font-weight: 800; display: grid; color: var(--navy) }
+#butterfly svg { display: block; width: min(13vw,17vh); justify-self: center; rotate: 14deg }
+@media (max-aspect-ratio: 4/5) {
+  #butterfly { top: 11%; left: 65% }
+  #butterfly svg { width: 23vw }
+}
+
+#night p { isolation: isolate; contain: paint; transform: translateZ(0) }
+#try #line::before,#try #line::after {
+  content: ''; position: absolute; top: -5%; height: 146%; width: clamp(8px,1vw,16px);
+  background: var(--blue); border-radius: 12px 12px 0 0; pointer-events: none;
+}
+#try #line::before { left: 0 }
+#try #line::after { right: 0 }
+#try .washing:nth-of-type(2) { left: 8% }
+.journey #try { height: 100% }
+@media (max-height: 620px) {
+  .journey #nest { width: 62vh }
+  .journey #night p { font-size: 1.1rem }
+}
+
+@media (max-height: 469px) and (min-width: 560px) {
+  .journey { --header: 3rem; --big: 1.32; --bird: 60px }
+  .journey .blocks { width: 105vh }
+  .journey .foot { bottom: 1%; font-size: .94rem }
+  .journey #try button, .journey #barn button, .journey #knock span { font-size: .905rem }
+  .journey .next-stop, .journey #barn > a { bottom: 0 }
+  .journey #nest { width: 55vh }
+  .journey #night p { font-size: 1rem; max-width: 31em }
+  .journey .yarded h2 { font-size: 1.75rem }
+  .journey .yarded .heading p { font-size: .9rem; margin-top: .25rem }
+}

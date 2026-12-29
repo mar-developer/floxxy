@@ -1,0 +1,19 @@
+[package]
+name = "floxxy-video"
+description = "Films the real chickens for the website's explainer, off screen."
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+publish = false
+
+# On its own, so the picture crate stays out of the apps' lock file.
+[workspace]
+
+[dependencies]
+floxxy-core = { path = "../../core" }
+png = "0.18"
+
+[profile.release]
+codegen-units = 1
+lto = true
