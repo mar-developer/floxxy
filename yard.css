@@ -1,0 +1,1273 @@
+:root {
+  color-scheme: light;
+  --navy: #0e0f3b;
+  --blue: #07407b;
+  --sky: #7fcdee;
+  --orange: #f7931e;
+  --ground: white;
+  --first: var(--sky);
+  --try: var(--blue);
+  --ink: var(--navy);
+  --quiet: var(--blue);
+  --gutter: max(5vw, (100vw - 78rem) / 2);
+  --header: 5rem;
+  --bird: 60px;
+  color: var(--ink);
+  background: var(--ground);
+  font: 400 100%/1.48 Schibsted, system-ui, sans-serif;
+}
+
+* { box-sizing: border-box }
+[hidden] { display: none }
+body, p, h1, h2, h3, fieldset { margin: 0 }
+body { font-size: clamp(1.0625rem, 1rem + .15vw, 1.125rem) }
+header, main section:not(.breed), footer { padding-inline: var(--gutter) }
+header, .yard { background: var(--first) }
+main section:not(.breed):not(.yard) { padding-block: clamp(3rem, 7vw, 6rem) }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+strong { font-weight: 800 }
+button, a, summary { min-width: 44px; min-height: 44px }
+button, a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  gap: .45rem;
+}
+button:disabled { cursor: not-allowed; opacity: 1 }
+button:focus-visible, a:focus-visible, summary:focus-visible {
+  outline: 2px solid #222;
+  outline-offset: 4px;
+}
+/* On its own, so that Firefox before 121 loses only this rule. */
+label:has(:focus-visible) { outline: 2px solid #222; outline-offset: 4px }
+@supports not selector(:has(a)) {
+  label:focus-within { outline: 2px solid #222; outline-offset: 4px }
+}
+a:hover, fieldset:enabled label:hover span {
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+/* A pointer press can keep keyboard focus in Safari. Never draw two
+   decorations on a sign, even when it contains another inline element. */
+button, a, summary, label { -webkit-tap-highlight-color: transparent }
+button:active, a:active, summary:active, fieldset:enabled label:active { outline: none }
+#watch:focus-visible { outline-color: #fff }
+.live { visibility: hidden }
+.ready .live { visibility: visible }
+header, nav, .brand, .foot, .heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header { min-height: var(--header); flex-wrap: wrap }
+.brand, h1, h2, h3, .download, label { font-weight: 800; line-height: 1; letter-spacing: -.04em }
+.brand { gap: .48rem; font-size: clamp(1.4rem, 2.3vw, 1.875rem) }
+.brand img { width: 1.38em; height: auto; border-radius: 24% }
+nav { gap: clamp(.4rem, 2vw, 2rem); font-size: clamp(.875rem, 1.5vw, 1rem) }
+#sound > span, [aria-checked=false] .on, [aria-checked=true] .off { display: none }
+#pause::before { content: ""; width: 5px; height: 12px; border-inline: 3px solid }
+#pause[title="Play"]::before { border: 6px solid transparent; border-left: 10px solid; width: 0; height: 0 }
+.yard { position: relative }
+h1 { letter-spacing: -.045em; line-height: 1.01; text-wrap: balance }
+small, .foot { font-size: .875rem; color: var(--quiet) }
+.perch {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  height: 9rem;
+}
+.perch img { width: calc(2.2 * var(--bird)); height: auto }
+.playing .perch img { visibility: hidden }
+.foot { align-self: end; padding-block: .5rem 1rem; flex-wrap: wrap }
+.foot a { color: var(--ink) }
+.foot a span { font-size: 1.3em }
+.phone { display: none }
+@media (pointer: coarse) {
+  .desktop { display: none }
+  .phone { display: inline }
+}
+#flock { background: var(--ground) }
+.heading { flex-wrap: wrap; align-items: baseline; gap: 1rem; margin-bottom: 3rem }
+h2 { font-size: clamp(2.5rem, 6vw, 5rem); letter-spacing: -.045em }
+h3 { font-size: clamp(1.25rem, 2vw, 1.625rem) }
+fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 3rem 8%;
+}
+.lineup {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: .4rem;
+  margin-top: .75rem;
+}
+label { position: relative; text-align: center; font-size: 1rem; letter-spacing: -.02em }
+fieldset:enabled label, input:enabled { cursor: pointer }
+input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; z-index: 1 }
+label img { display: block; width: 100%; height: auto }
+label canvas { position: absolute; inset: 0; width: 100%; height: auto; pointer-events: none }
+label span { display: inline-block; padding: .3rem .12rem; line-height: 1.3; overflow-wrap: anywhere }
+input:enabled:checked ~ span {
+  background: var(--orange);
+  color: var(--navy);
+  border-radius: .4rem;
+  padding-inline: .55rem;
+}
+#chase {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  user-select: none;
+  z-index: 4;
+  transition: opacity .15s;
+}
+.moved #chase { position: fixed }
+#chase canvas { position: absolute; inset: 0 auto auto 0 }
+@media (pointer: coarse) {
+  #chase.reading { opacity: 0 }
+}
+/* Keep the target readable when the live chicken catches up with it. */
+@media (hover: hover) {
+  :where(body:has(label:hover canvas)) #chase canvas { opacity: .3 }
+}
+.night #chase { visibility: hidden }
+@media (min-width: 34rem) {
+  #sound > span { display: inline }
+  fieldset { max-width: 34rem; margin: auto }
+}
+@media (min-width: 48rem) {
+  :root { --bird: 84px; --header: 7rem; --gutter: max(6vw, (100vw - 76rem) / 2) }
+  fieldset { max-width: none; grid-template-columns: 1fr 1fr; row-gap: 4rem }
+  label { font-size: 1.125rem }
+}
+@media (max-width: 23rem) {
+  #pause::before { display: none }
+}
+@media (max-height: 44rem) and (max-width: 47.99rem) {
+  :root { --header: 4rem }
+}
+
+#watch {
+  grid-area: 1/3/3;
+  color: white;
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+  white-space: nowrap;
+}
+#watch:hover { text-decoration-thickness: 2px }
+.scene { margin: auto; position: relative; overflow: clip; pointer-events: none }
+.scene canvas, .scene img { position: absolute; height: auto }
+.scene canvas { left: 0; top: 0 }
+.scene:not(.started) canvas { visibility: hidden }
+.scene.started img { visibility: hidden }
+/* Room for the letters, the egg and the chick. */
+main #night {
+  background: var(--navy);
+  color: white;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding-block: clamp(1.25rem, 3vw, 3rem) clamp(3rem, 6vw, 6rem);
+  grid-template-rows: auto auto 3.75rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+#nest { aspect-ratio: 264/218; width: min(100%, 51rem) }
+#nest img { width: 95.45%; left: 7.58%; top: -2.75% }
+@media (max-width: 36rem) {
+  #nest { width: calc(100% + 2 * var(--gutter)); margin-inline: calc(-1 * var(--gutter)) }
+}
+#night p { max-width: 26em; font-size: clamp(1.25rem, 2.1vw, 1.875rem); line-height: 1.36; text-wrap: balance }
+#watch { grid-area: auto; color: var(--sky); margin-top: 1rem; font-size: 1rem }
+
+footer {
+  padding-block: 1.5rem 2.5rem;
+  border-top: 1px solid rgb(14 15 59 / 20%);
+  color: var(--blue);
+  font-size: .9375rem;
+}
+footer a { text-decoration: underline; text-underline-offset: .2em }
+footer a:hover { text-decoration-thickness: 2px }
+footer p { display: flex; flex-wrap: wrap; gap: 0 1rem }
+footer p a { display: block; padding-block: .7rem; text-decoration: none }
+footer p a:hover { text-decoration: none }
+footer p span { text-decoration: underline; text-underline-offset: .2em }
+@media (min-width: 54rem) {
+  footer { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap }
+}
+
+/* The flock as a yard to walk along. Everything here waits for walk.js.
+   Without it, or with reduced motion, the plain grid in yard.css stands. */
+.pose { display: none }
+.yarded {
+  --day: var(--sky);
+  --far: var(--blue);
+  --near: white;
+  --near-ink: var(--navy);
+  --second: var(--blue);
+}
+main #flock.yarded { padding: 0 }
+.yarded .view {
+  position: relative;
+  height: min(clamp(34rem, 45vw, 42rem), max(22rem, 100svh));
+  overflow: clip;
+  background: var(--day);
+}
+.yarded.held .view { position: sticky; top: 0; height: 100vh; touch-action: pan-y pinch-zoom }
+.sky { display: none }
+.yarded .sky { display: block }
+.sky > *, .ground { position: absolute; will-change: transform; pointer-events: none }
+.yarded .walk { position: absolute; inset: 0; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none }
+.yarded .walk::-webkit-scrollbar { display: none }
+.held .walk { overflow: hidden }
+.yarded .track { position: relative; height: 100% }
+.held .track { will-change: transform }
+
+.clouds, .hills { overflow: visible }
+.clouds { left: 0; top: 0; width: calc(3000 * var(--u)); fill: white }
+.dusk, .dark { inset: 0 auto 0 0; width: calc(100% + 300 * var(--u)); fill: var(--blue) }
+.dark { fill: var(--navy) }
+.dusk::after, .dark::after { content: ""; position: absolute; inset: 0 0 0 calc(299 * var(--u)); background: var(--blue) }
+.dark::after { background: var(--navy) }
+.dusk > svg, .dark > svg { position: absolute; left: 0; top: 0; width: calc(300 * var(--u)); height: 100% }
+.dark .stars { left: calc(330 * var(--u)); width: calc(1400 * var(--u)); height: auto; fill: white; z-index: 1 }
+.sun { width: calc(130 * var(--u)); left: calc(-65 * var(--u)); top: calc(-65 * var(--u)); fill: var(--orange) }
+.hills { left: 0; bottom: calc(340 * var(--u)); width: calc(4400 * var(--u)); fill: var(--far) }
+.hills .late { fill: var(--navy) }
+.ground { display: none }
+.yarded .ground { display: block; left: 0; bottom: 0; width: 100%; height: calc(800 * var(--u)); will-change: auto }
+.one { fill: var(--near) }
+.blades, .two { fill: var(--second) }
+.grain, .three, .lamp { fill: var(--orange) }
+.fence, .feed, .wall { fill: white }
+.trough, .four, .hole { fill: var(--navy) }
+.side { fill: var(--blue) }
+.roof, .ramp { fill: var(--sky) }
+
+.yarded .heading { position: absolute; left: 0; padding-left: var(--gutter); top: calc(62 * var(--u)); display: block; margin: 0 }
+.yarded .heading p { margin-top: .75rem; max-width: 19em }
+.yarded fieldset { display: block; margin: 0; max-width: none }
+.yarded h3 {
+  position: absolute;
+  bottom: min(40 * var(--u), 62 * var(--u) - 1rem);
+  line-height: 1.05;
+  font-size: max(1.375rem, calc(56 * var(--u)));
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+.yarded .lineup { display: contents }
+.yarded .breed:nth-child(1) { --at: 100; color: var(--near-ink) }
+.yarded .breed:nth-child(2) { --at: 1220; color: white }
+.yarded .breed:nth-child(3) { --at: 2230; color: var(--navy) }
+.yarded .breed:nth-child(4) { --at: 3340; color: white }
+.yarded h3 { left: calc((var(--at) - var(--shift)) * var(--u)) }
+.yarded label {
+  position: absolute;
+  left: calc((var(--x) - var(--shift) - var(--w)) * var(--u));
+  bottom: calc(var(--y) * var(--u) - var(--name));
+  width: calc(2 * var(--w) * var(--u));
+  height: calc(var(--h) * var(--u) + var(--name));
+  --name: calc(2.15rem + 26 * var(--u));
+  --w: 100;
+  --h: 160;
+}
+.yarded label[data-body=rooster] { --w: 112; --h: 200 }
+.yarded label[data-body=chick] { --w: 66; --h: 88 }
+.yarded label img, .yarded label > canvas {
+  position: absolute;
+  inset: auto auto calc(var(--name) - 66 * var(--u)) 50%;
+  width: calc(330 * var(--u));
+  height: auto;
+  max-width: none;
+  margin-left: calc(-165 * var(--u));
+}
+/* The empty edge of a picture may lie over the next bird. */
+.yarded label img { pointer-events: none }
+.yarded .near .pose {
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--name) - 89.286 * var(--u));
+  width: calc(357.143 * var(--u));
+  height: calc(357.143 * var(--u));
+  margin-left: calc(-178.571 * var(--u));
+  pointer-events: none;
+}
+.yarded .pose canvas { position: absolute; left: 0; top: 0; height: auto }
+.yarded .near.posed img, .yarded .turning .pose { visibility: hidden }
+.yarded label span { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); white-space: nowrap; z-index: 1 }
+.yarded .breed:nth-child(3) input:enabled:checked ~ span { background: white }
+
+@media (pointer: coarse) {
+  .swiping #chase { opacity: 0 }
+}
+/* Where the sleeping hen is inside her picture. */
+#nest .body { position: absolute; inset: 45% 20% 18% }
+
+/* The night's sky, behind the sleeping hen. */
+#night { position: relative; isolation: isolate }
+.heavens { position: absolute; inset: 0; z-index: -1; overflow: clip; fill: white; pointer-events: none }
+.heavens svg { position: absolute }
+.dots { inset: 0; width: 100%; height: 100% }
+.dots circle { transform-box: fill-box; transform-origin: center }
+.moon { width: calc(120 * var(--u)); left: 10%; top: 13% }
+@media (max-width: 36rem) {
+  /* Clear of both sleepers' letters. */
+  .moon { width: calc(70 * var(--u)); left: auto; right: 5%; top: 3.5% }
+}
+
+/* A press shows at once. Only letting go is eased. A bird's label keeps its
+   size, or the next bird's picture would come over it and take the click. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.paused) :is(button, a, summary, label > *) { transition: scale .16s, translate .16s }
+  :root :is(button:enabled, a):active, :root fieldset:enabled label:active > :not(input) { scale: .96; transition: none }
+  :root summary:active { translate: 0 2px; transition: none }
+}
+
+header { padding: 0 4vw; position: relative; z-index: 5; font-weight: 700 }
+:root { --header: clamp(4rem,10svh,6rem); --bird: 84px; --big: 3.35 }
+nav a { padding: .35rem 1rem; background: var(--ink); color: var(--first); border-radius: 2rem }
+.yard, .preview .yard {
+  height: clamp(580px,calc(100svh - var(--header)),1440px);
+  min-height: 0; padding: 0; display: block; overflow: clip;
+}
+.yard .clouds { position: absolute; width: 100%; left: 0; bottom: 0; height: 54%; pointer-events: none }
+.yard .clouds { height: 100% }
+.yard .clouds i { position: absolute; background: white; width: 14vw; height: 2.8vw; border-radius: 5vw 5vw 0 0 }
+.yard .clouds i::before,.yard .clouds i::after { content: ""; position: absolute; width: 50%; aspect-ratio: 1; bottom: 0; left: 16%; border-radius: 100%; background: inherit }
+.yard .clouds i::after { left: 54%; width: 34% }
+.yard .clouds i:first-child { top: 17%; left: -4% }
+.yard .clouds i:nth-child(2) { top: 12%; right: 5%; scale: .68 }
+.yard .clouds i:last-child { top: 37%; right: -1%; transform: scale(.7) }
+.blocks {
+  position: absolute; bottom: 48%; width: min(86vw,128svh,1720px);
+  display: grid; grid-template-columns: repeat(6,1fr); min-width: calc(6 * 44px);
+  left: 50%; transform: translateX(-50%);
+}
+/* Tilt the cutouts, keeping the six tap targets side by side. */
+.block { user-select: none; cursor: grab; position: relative }
+.block:enabled { touch-action: pan-y pinch-zoom }
+.journey .block:enabled { touch-action: pinch-zoom }
+.block svg { display: block; width: 100%; transform: rotate(var(--tilt)); overflow: visible; pointer-events: none }
+.block:disabled { cursor: default }
+.block.grip { cursor: grabbing; z-index: 3 }
+.block:nth-child(1) { --tilt: -9deg }
+.block:nth-child(2) { --tilt: 4deg }
+.block:nth-child(3) { --tilt: -7deg }
+.block:nth-child(4) { --tilt: 7deg }
+.block:nth-child(5) { --tilt: -4deg }
+.block:nth-child(6) { --tilt: 8deg }
+.yard .perch {
+  position: absolute; height: auto; width: calc(var(--big) * 2.2 * var(--bird)); top: 87%;
+  left: 50%; right: auto; transform: translate(-50%,-80%); pointer-events: none;
+}
+.yard .perch img { width: 100% }
+#chase canvas { transform-origin: 50% 72%; --magnify: var(--big); transition: --magnify .42s cubic-bezier(.2,.8,.3,1), opacity .15s }
+.moved #chase canvas { --magnify: 1 }
+.moved.at-fence #chase canvas { --magnify: 1.48 }
+html:not(.moved) #chase.reading { opacity: 1 }
+.foot { position: absolute; z-index: 5; pointer-events: none; inset: auto 4vw 4%; color: white; padding: 0; font-size: clamp(1rem,1.6vw,1.65rem); font-weight: 800; letter-spacing: -.035em }
+.foot a { color: white }
+.foot > * { pointer-events: auto; background: var(--navy); border-radius: 1em; padding-inline: .35em }
+.foot a span,#reset span:first-child { font-size: 1.5em; color: var(--orange) }
+.paused #reset { visibility: hidden }
+@media (max-height: 740px) { :root { --big: 2.55 } }
+@media (max-aspect-ratio: 4/5) {
+  .blocks { grid-template-columns: repeat(3,1fr); width: min(83vw,48svh); bottom: 45% }
+  :root { --big: 2.45 }
+}
+@media (max-width: 600px) {
+  :root { --bird: 60px; --header: 4rem }
+  .brand { font-size: 1.15rem }
+  nav a { padding: .2rem .65rem }
+  nav { gap: .25rem; font-size: .8125rem }
+}
+@media (max-width: 360px) { .brand img { display: none } }
+@media (prefers-reduced-motion: reduce) { #chase canvas { transition: none } }
+@property --magnify { syntax: "<number>"; inherits: false; initial-value: 1 }
+
+/* The washing shares its ground with the feeding birds. */
+main #try {
+  height: clamp(640px,100svh,1350px); padding: 0;
+  background: var(--navy); color: white; position: relative; overflow: clip;
+}
+#try button { display: block; position: absolute; color: var(--navy); font-weight: 800; font-size: clamp(1rem,2vw,2.25rem); letter-spacing: -.04em; line-height: 1.2; user-select: none }
+#try button svg { width: 100%; display: block; overflow: visible; pointer-events: none }
+#try button span { display: block; position: relative }
+#try button:disabled { cursor: default }
+#line { inset: 22% 0 auto; height: 30%; touch-action: none; cursor: grab; z-index: 1 }
+#line:active { cursor: grabbing }
+#line .rope { position: absolute; inset: 0; height: 100% }
+#try .washing { width: min(14%,18svh); position: absolute; transform-origin: 50% 0; translate: -50% 0 }
+.washing:nth-of-type(2) { left: 6%; top: 7%; rotate: 11deg }
+.washing:nth-of-type(3) { left: 29%; top: 25%; rotate: 5deg }
+.washing:nth-of-type(4) { left: 50%; top: 30% }
+.washing:nth-of-type(5) { left: 66%; top: 26%; rotate: -7deg }
+.washing:nth-of-type(6) { left: 75%; top: 22%; rotate: -9deg }
+#try #line span { top: calc(30% + min(6.5vw,9svh)); position: absolute; color: white; left: 50%; translate: -50% 0; rotate: -7deg; background: var(--navy); padding: .08em .43em }
+#sack { width: min(16vw,21svh); left: 11%; bottom: 24%; rotate: -9deg; transform-origin: 50% 80% }
+#pinwheel { width: min(20vw,26svh); right: 5%; bottom: 24% }
+#pinwheel::before { content: ''; position: absolute; top: 50%; bottom: 16%; width: 6%; background: var(--navy); left: 47% }
+#pinwheel svg { position: relative; margin-bottom: 10% }
+#dig { width: min(21vw,31svh); left: 50%; translate: -50% 0; bottom: 17% }
+.worm { transform: translateY(70px); visibility: hidden }
+.found .worm { transform: none; visibility: visible }
+.scramble { position: absolute; bottom: 23%; left: 50%; width: min(100%, 156svh); translate: -50% 0; aspect-ratio: 900/240; pointer-events: none }
+.scramble .scene, .scatter { position: absolute; inset: 0; overflow: visible; pointer-events: none }
+.scatter { z-index: 2 }
+.scatter i { position: absolute; width: clamp(8px,1vw,16px); aspect-ratio: 1.25; background: var(--orange); border-radius: 30% 65% }
+.scatter .quill { width: clamp(14px,2vw,34px); aspect-ratio: .45; border-radius: 100% 0; background: white }
+.scatter .quill:nth-child(odd) { background: var(--sky) }
+.scatter .quill::before { content: ''; position: absolute; left: 42%; top: 12%; height: 100%; width: 10%; background: var(--navy); rotate: 17deg }
+@media (max-aspect-ratio: 4/5) {
+  #line { top: 28%; height: 20% }
+  #try .washing { width: 23vw }
+  #try #line span { top: calc(30% + 9.4vw) }
+  .washing:nth-of-type(3) { left: 26% }
+  .washing:nth-of-type(5) { left: 71% }
+  .washing:nth-of-type(6) { left: 88% }
+  #sack { width: 25vw; left: 5%; bottom: 34% }
+  #pinwheel { width: 35vw; right: 1%; bottom: 34% }
+  #dig { width: 35vw; bottom: 18% }
+  .scramble { width: 152%; bottom: 26% }
+}
+
+#try #line:active { scale: 1 }
+.washing:nth-of-type(2),.washing:nth-of-type(5),.washing:nth-of-type(6) { margin-left: -1% }
+@media (max-width: 360px) {
+  .yard,.preview .yard { height: max(490px,calc(100svh - var(--header))) }
+  :root { --big: 2 }
+  .yard .perch { top: 85% }
+}
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 6/5) {
+  .blocks { width: 94vw }
+}
+.resting { display: none }
+html:not(.playing) .resting { display: block; text-wrap: balance; font-size: clamp(.9375rem,1.4vw,1.3125rem) }
+html:not(.playing) #line { top: 26% }
+
+/* The hatch writes a second chick in the sky. Sunrise leads to the two coops. */
+main #night { min-height: min(100svh,70rem); overflow: clip; padding-bottom: clamp(6rem,12vw,13rem) }
+.dipper { width: min(22vw,19rem); top: 15%; right: 5%; rotate: 12deg }
+#night::after { content: ''; position: absolute; width: 115%; height: 18vw; top: calc(100% - 8vw); border-radius: 50%; background: var(--orange); z-index: -1 }
+@media (max-width: 36rem) {
+  .dipper { top: 9%; left: 5%; width: 30vw }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .playing details[open] img { rotate: -9deg; translate: 0 -8% }
+  .playing details img { transition: rotate .25s, translate .25s }
+}
+#questions, footer { color: var(--navy); background: var(--sky) }
+#questions { text-align: center }
+#questions h2 { font-size: clamp(2.5rem,6vw,6rem) }
+.answers { display: grid; grid-template-columns: repeat(3,1fr); align-items: start; column-gap: 4%; max-width: 72rem; margin: 1.5rem auto 3rem }
+summary { display: flex; flex-direction: column; align-items: center; cursor: pointer; font-weight: 800; line-height: 1.18; letter-spacing: -.035em; font-size: clamp(1.05rem,2vw,1.75rem) }
+summary::-webkit-details-marker { display: none }
+summary img { width: 86%; max-width: 16rem; height: auto; margin-bottom: -6% }
+summary span { background: white; padding: .85em 1.2em; border-radius: 2em; position: relative; text-wrap: balance }
+summary span::before { content: ''; position: absolute; left: 60%; top: -.68em; border: .8em solid transparent; border-left-color: white; rotate: 17deg }
+details[open] span { background: var(--navy); color: white }
+details[open] span::before { border-left-color: var(--navy) }
+.answer p { padding: 1.25em .5em; text-wrap: pretty }
+#questions a { font-weight: 800; text-decoration: underline; text-underline-offset: .25em }
+@media (max-width: 42rem) {
+  .answers { grid-template-columns: 1fr; gap: 1rem }
+  summary { flex-direction: row; font-size: 1.25rem }
+  summary img { width: 34%; margin: 0 }
+  summary span::before { left: -.64em; top: 42%; rotate: -95deg }
+  details:nth-child(2) summary { flex-direction: row-reverse }
+  details:nth-child(2) span::before { right: -.64em; left: auto; rotate: 85deg }
+}
+
+/* The vertical document is a ruler. The middle stretch belongs to the
+   existing flock, with a farm on either side of it. */
+.route { position: relative }
+.journey .lens { position: sticky; top: 0; height: 100vh; overflow: clip; touch-action: pan-y pinch-zoom }
+.journey .rail { display: flex; height: 100%; will-change: transform }
+.journey .rail > * { flex: 0 0 100%; min-width: 0; height: 100%; overflow: clip }
+.journey .distance { position: absolute; height: 100%; width: 1px; pointer-events: none }
+.journey .gate { background: var(--sky) }
+.journey .yard { height: calc(100vh - var(--header)) }
+.journey #chase { position: fixed }
+.journey main #night { min-height: 0; padding-block: 1rem }
+.journey #nest { max-width: min(90vw,76vh) }
+.journey #night::after { inset: 0 -12% 0 auto; height: 100%; width: 18% }
+main #try { background: var(--sky); color: var(--navy) }
+#try .rope path { stroke: var(--navy) }
+#try .washing:nth-of-type(3) path:first-child { fill: var(--blue) }
+#try .washing:nth-of-type(3) path + path { fill: var(--navy) }
+.yard .clouds { top: 0 }
+.journey .rail > :focus { outline: none }
+@media (max-width: 599px) {
+  .journey .yarded .heading { top: 5vh }
+  .journey .yarded .heading p { max-width: 75vw }
+  .journey .yarded h3 { font-size: clamp(1.65rem,7vw,2.8rem) }
+}
+
+/* Bright paper field, from the near side of the fence into the barnyard. */
+.foot > *, .foot a { color: var(--navy); background: white }
+.foot a span,#reset span:first-child { color: var(--blue) }
+.next-stop, #barn > a { position: absolute; right: 6vw; bottom: 4%; color: var(--navy); font-weight: 800; font-size: clamp(1rem,1.65vw,1.65rem) }
+main #barn { height: min(100vh,90rem); min-height: 470px; position: relative; overflow: clip; background: var(--sky) }
+.journey main #barn { height: 100%; min-height: 0 }
+#knock { position: absolute; inset: 54.8% 21.72% 4.17%; overflow: hidden; gap: 0 }
+#knock span { position: absolute; max-width: 90%; font-weight: 800; font-size: clamp(1rem,2vw,2rem); padding: .45em .7em; background: var(--navy); color: white; rotate: -6deg; line-height: 1.1 }
+#knock.open span { rotate: 0deg; top: 5%; font-size: 1rem }
+#butterfly { position: absolute; left: 77%; top: 19%; font-size: clamp(1rem,2vw,2rem); font-weight: 800; display: grid; color: var(--navy) }
+#butterfly svg { display: block; width: min(13vw,17vh); justify-self: center; rotate: 14deg }
+@media (max-aspect-ratio: 4/5) {
+  #butterfly { top: 11%; left: 65% }
+  #butterfly svg { width: 23vw }
+}
+
+#night p { isolation: isolate; contain: paint; transform: translateZ(0) }
+#try #line::before,#try #line::after {
+  content: ''; position: absolute; top: -5%; height: 146%; width: clamp(8px,1vw,16px);
+  background: var(--blue); border-radius: 12px 12px 0 0; pointer-events: none;
+}
+#try #line::before { left: 0 }
+#try #line::after { right: 0 }
+#try .washing:nth-of-type(2) { left: 8% }
+.journey #try { height: 100% }
+@media (max-height: 620px) {
+  .journey #nest { width: 62vh }
+  .journey #night p { font-size: 1.1rem }
+}
+
+@media (max-height: 469px) and (min-width: 560px) {
+  .journey { --header: 3rem; --big: 1.32; --bird: 60px }
+  .journey .blocks { width: 105vh }
+  .journey .foot { bottom: 1%; font-size: .94rem }
+  .journey #try button, .journey #barn button, .journey #knock span { font-size: .905rem }
+  .journey .next-stop, .journey #barn > a { bottom: 0 }
+  .journey #nest { width: 55vh }
+  .journey #night p { font-size: 1rem; max-width: 31em }
+  .journey .yarded h2 { font-size: 1.75rem }
+  .journey .yarded .heading p { font-size: .9rem; margin-top: .25rem }
+}
+
+:root {
+  --navy: #35291f;
+  --blue: #493621;
+  --ink: #35291f;
+  --quiet: #493621;
+  --orange: #ffb431;
+  --sky: #bde8fb;
+  --first: var(--sky);
+  --header: clamp(3.4rem,8vh,5rem);
+  --big: 1.95;
+}
+header { background: var(--first); z-index: 1500; padding-inline: 3vw }
+nav a { background: #265444; color: white }
+.brand img { border-radius: 45% }
+.yard .pitch,.journey .yard .pitch { position: absolute; text-align: center; pointer-events: none; left: 0; width: 100%; top: 24%; font-size: clamp(1.125rem,2.1vw,2.25rem) }
+.blocks { top: 2.4%; bottom: auto; width: min(54vw,82vh); z-index: 1040 }
+.block svg g { fill: #a44820 }
+.block svg > use { fill: #ffb332 }
+.block:nth-child(3) svg > use { fill: #fffdf0 }
+.yard .clouds { z-index: 0 }
+.yard .clouds i:nth-child(2) { right: 11%; top: 10% }
+.yard .clouds i:last-child { right: 1%; top: 22% }
+.yard .clouds i:first-child { top: 11% }
+.model { position: absolute; pointer-events: none; overflow: visible; transform-origin: 0 0; transform: scale(calc(var(--model) * var(--size))) }
+.lawn { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.yard .perch { top: 76%; z-index: 760 }
+.foot { z-index: 1200; bottom: 3%; font-size: clamp(1rem,1.65vw,1.45rem) }
+.foot > *, .foot a, #corn span { background: #fffbed; border-radius: .55em; padding: .28em .8em; color: var(--ink) }
+.foot > * { border-bottom: .16em solid #bd8548 }
+#corn { display: grid; position: absolute; left: 66%; top: 64%; translate: -50% 0; z-index: 1100; gap: .35rem; font-size: clamp(1rem,1.45vw,1.5rem); font-weight: 800; line-height: 1.16; letter-spacing: -.03em }
+#corn span { position: relative; padding: .55em .8em; text-wrap: balance }
+#corn span::after { content: ''; position: absolute; left: 48%; top: 100%; border: .47em solid transparent; border-top-color: #fffbed }
+#corn svg { width: clamp(5rem,8vw,9rem); margin: auto; overflow: visible }
+html:not(.playing) #corn { visibility: hidden }
+.journey .rail > #chase { position: absolute; width: 100%; pointer-events: none }
+#chase { z-index: 760 }
+.moved.at-fence #chase canvas { --magnify: 1.42 }
+@media (max-aspect-ratio: 1/1) {
+  .blocks { top: 5%; width: 91vw; grid-template-columns: repeat(6,1fr) }
+  .yard .pitch,.journey .yard .pitch { top: calc(6% + 19vw); font-size: clamp(1rem,4.8vw,1.7rem) }
+  .yard .clouds i:first-child { top: 22% }
+  .yard .clouds i:nth-child(2) { top: 24% }
+  .redbarn { left: 16% !important; --size: .61 !important }
+  .yard .yard-fence { top: 48% !important }
+  .yard .perch { top: 75%; left: 36% }
+  #corn { left: 73%; top: 59%; width: 39%; font-size: 1rem }
+  .foot { font-size: .92rem }
+  :root { --big: 1.7 }
+}
+@media (max-height: 510px) {
+  .blocks { top: 0; width: 63vh }
+  .yard .pitch,.journey .yard .pitch { top: 24%; font-size: 1rem }
+  #corn { top: 55%; font-size: .875rem; width: 9rem; left: 68% }
+  #corn svg { width: 4rem }
+  .foot { bottom: 2%; font-size: .9rem }
+}
+#corn.pecked span { opacity: 0 }
+
+/* Give each gesture a legible instruction where the action is. */
+#try h2 { position: absolute; left: 6%; top: 6%; z-index: 1000; font-size: clamp(2.3rem,5vw,5rem) }
+#try .resting { position: absolute; top: 16%; width: 80%; left: 6%; z-index: 1000 }
+#try button, #barn button, #try a, #barn a { z-index: 1050 }
+#try button span,#barn button span,#barn #knock span,.next-stop,#barn a {
+  width: max-content; max-width: 35vw; padding: .52em .8em; background: #fffbed;
+  color: #35291f; line-height: 1.14; letter-spacing: -.025em; font-weight: 800;
+  font-size: clamp(.95rem,min(1.55vw,2.4vh),1.5rem); border-radius: .55em; rotate: none;
+}
+#try #line { left: 10%; width: 52%; height: 28%; top: 29%; cursor: grab }
+#try #line::before,#try #line::after { width: max(.85vw,9px); background: #9b5f37; height: 91% }
+#try #line span { top: -29%; position: absolute; color: #35291f; background: #fffbed; rotate: 0deg; padding: .45em .7em }
+#try #line .rope path { stroke: #754329; stroke-width: 3 }
+#try #line .washing { width: min(18%,15vh) }
+#try #line .washing:nth-of-type(3) path:first-child { fill: #507db1 }
+#try #line .washing:nth-of-type(3) path + path { fill: #2b4f80 }
+#try #line .washing:nth-of-type(5) { left: 71% }
+#try #line .washing:nth-of-type(6) { left: 84% }
+#try #sack, #try #dig, #try #pinwheel { display: flex; flex-direction: column; gap: .4rem; rotate: none }
+#try #sack svg { rotate: -8deg }
+#try #pinwheel { width: min(18vw,25vh); right: 14%; bottom: 54%; flex-direction: column-reverse }
+#pinwheel svg { margin-bottom: 0; rotate: 10deg }
+#pinwheel::before { top: 58%; bottom: -9%; background: #855532 }
+#pinwheel svg path:first-child { fill: #df4530 }
+#pinwheel svg g:nth-child(2n) path:first-child { fill: #ffa628 }
+#dig .worm path:first-child { stroke: #ec765f }
+#dig svg > path:last-child { fill: #c18652 }
+#try .scramble { z-index: 720; top: 62%; translate: -50% -69%; bottom: auto; width: min(100%,156vh) }
+#try .scatter { z-index: 1070 }
+#try .next-stop,#barn > a { border-bottom: .16em solid #bd8548; z-index: 1100 }
+#barn #knock { left: 39%; top: 50%; bottom: auto; right: auto; translate: -50% -50%; height: min(21vh,17vw); width: min(22vw,32vh); overflow: visible }
+#barn #knock span { position: relative; flex: none; rotate: -4deg }
+#barn .loft .panes { transform-origin: center; transform-box: fill-box }
+#barn.open .loft .panes { transform: scaleX(.02) }
+.playing #barn .loft .panes { transition: transform .21s ease-out }
+#barn #butterfly { left: 74%; top: 13%; translate: -50% 0 }
+#barn #butterfly svg { width: min(10vw,13vh) }
+#barn #butterfly svg path:first-child { fill: #ff922e }
+
+#barn #knock.open span { rotate: 0deg; top: -75%; font-size: 1rem }
+#try .lawn, #barn .lawn { z-index: 0 }
+#try .next-stop, #barn > a { right: 3% }
+@media (max-aspect-ratio: 4/5) {
+  #try h2 { font-size: clamp(1.75rem,8vw,3.25rem); top: 5% }
+  #try #line { width: 52%; left: 5%; top: 29%; height: 20% }
+  #try #line span { top: -50% }
+  #try #line .washing { width: 23% }
+  #try #pinwheel { width: 28vw; right: 6%; bottom: 64% }
+  #try button span,#barn button span,#barn #knock span,#try #line span { padding: .45em; font-size: clamp(.8125rem,3.6vw,1.1rem); max-width: 43vw }
+  #barn #butterfly { left: 71%; top: max(60px,4%) }
+  #barn #butterfly svg { width: 17vw }
+  #barn #knock { width: 44vw; height: 15vh }
+  #barn #knock span { max-width: 59vw }
+  #barn .loft { left: 50% !important; --size: 1.46 !important }
+}
+@media (max-height: 530px) {
+  #try h2 { font-size: 1.5rem }
+  #try #line span { top: -43% }
+  #try button span,#barn button span,#barn #knock span,#try #line span { font-size: .82rem }
+}
+.yarded { --day: #bde8fb; --far: #86b758; --near: #a8d36d; --near-ink: #35291f; --second: #699844 }
+.yarded .blades { fill: #46783f }
+.yarded .breed:nth-child(2) { color: #302117 }
+.yarded .two { fill: #f3ce88 }
+.yarded .three { fill: #b5cf74 }
+.yarded .four { fill: #273744 }
+.yarded .dark, .yarded .hills .late { fill: #1a2d48 }
+.yarded .dark::after { background: #1a2d48 }
+.yarded .dusk { fill: #f6ad70 }
+.yarded .dusk::after { background: #f6ad70 }
+main #night { background: #1a2d48 }
+#night .model { filter: brightness(.50); z-index: -1 !important }
+#night::after { display: none }
+#night p { background: #1a2d48; padding: .4em; border-radius: 1em }
+main #get { position: relative; isolation: isolate; background: var(--sky); color: var(--ink) }
+#get .lawn { z-index: -2 }
+#get .model { z-index: -1 !important }
+#questions, footer { background: #fcf6df }
+#questions { position: relative }
+#questions summary span { background: #fff }
+#questions details[open] summary span { background: #35291f }
+
+#barn a,#try .next-stop { max-width: none; white-space: nowrap }
+#try .model,#barn .model { max-width: none }
+#try .washing:nth-of-type(4) { width: 22% }
+#night { overflow: clip }
+#night p { background: transparent }
+#watch { color: white }
+#try .scatter .quill { background: #fff5e0 }
+#try .scatter .quill:nth-child(2n) { background: #ca6232 }
+#corn:focus-visible { outline-offset: 8px }
+#corn.pecked svg { position: relative; z-index: 1 }
+#barn #knock.open { width: min(24vw,35vh) }
+#barn .loft .panes { transform-origin: left center }
+.journey .rail > #chase { z-index: 800 }
+@media (max-aspect-ratio: 4/5) {
+  #barn #knock span { font-size: clamp(.85rem,4vw,1.125rem) }
+}
+
+#questions summary span { color: #35291f }
+#questions details[open] summary span { color: white }
+@media (max-width: 42rem) {
+  .foot > *, .foot a { padding-inline: .55em }
+}
+@media (max-width: 370px) {
+  .foot > *, .foot a { padding-inline: .25em; font-size: .84rem }
+}
+@media (max-height: 510px) and (min-width: 560px) {
+  .journey .blocks { width: 60vh }
+  .journey .yard .pitch { top: 26%; font-size: .95rem }
+}
+@media (max-width: 599px) {
+  .journey .yard .pitch { top: calc(7% + 19vw) }
+  #try .resting { top: 13%; font-size: .94rem; line-height: 1.25 }
+}
+html:not(.playing) #try button span,html:not(.playing) #barn button span { visibility: hidden }
+.yard.tossing #corn { visibility: hidden }
+
+/* Only the camera crops the farm. All the stops share one moving field.
+   The separate grass drawings belong to the vertical reading layout. */
+.terrain { display: none; position: absolute; inset: 0; height: 100%; pointer-events: none }
+.journey .terrain { display: block; will-change: transform }
+.journey .rail > :is(.gate,#demo,#try,#barn,#flock,#night,#get),
+.journey .rail .yard, .journey #flock .view {
+  overflow: visible; background: none;
+}
+.journey .lawn, .held .ground > path, .held .ground > .grain,
+.held .sky > :not(.sun) { display: none }
+.journey .yard .clouds { overflow: visible }
+.journey .yard .clouds i:last-child { display: none }
+.journey .gate { position: relative }
+.journey .rail .yard { height: calc(100% - var(--header)) }
+.journey .held .walk { z-index: 990; position: absolute }
+.held .ground { overflow: visible }
+.held .breed:nth-child(4) { color: #35291f }
+.held .breed h3, .held label span { background: #fffbed; border-radius: .4em; padding-inline: .32em }
+.held .breed h3 { padding-block: .12em }
+.journey #night .model { filter: brightness(.55) }
+.journey #night p, .journey #watch { position: relative; z-index: 1050; color: white }
+.journey #night p { background: #233b3b; max-width: min(76vw,27em) }
+
+.journey #try .scatter { z-index: 930 }
+.journey .rail > #chase { overflow: clip }
+
+/* Each bird has its own place in the depth order. The transparent chase
+   wrapper must not turn the family into a single flat layer. */
+.journey .rail > #chase:not([hidden]) { display: contents }
+.journey .rail > #chase canvas { translate: var(--pan,0px) 0; pointer-events: none }
+.journey #chase canvas.follower { --magnify: 1 }
+.forager { position: absolute; inset: 0; pointer-events: none }
+.forager canvas { position: absolute; top: 0; left: 0 }
+html:not(.playing) .forager { visibility: hidden }
+@media (pointer: coarse) {
+  .journey .rail > #chase.reading canvas, .swiping #chase canvas { opacity: 0 }
+}
+
+/* Look down from the coop doors into the yard for help and credits. */
+#get .down, #questions .goodbye a {
+  border-radius: 1.5em; font-weight: 800; color: white; text-decoration: none;
+  padding: .45em 1.1em; min-height: 44px; background: #265444;
+}
+main #install { padding-block: clamp(3.5rem,6vw,5rem); background: #fcf6df }
+#install > * { max-width: 44rem; margin-inline: auto }
+#install h2 { font-size: clamp(2rem,4vw,3rem) }
+#install h3 { margin-top: 2rem }
+#install p { margin-top: .75em }
+#install a { text-decoration: underline; text-underline-offset: .2em }
+main #questions { padding-block: clamp(3.5rem,6vw,5rem) }
+#install + #questions { padding-top: 2rem }
+#questions .answers { margin: 0 auto 2.5rem }
+#questions summary span { display: inline-flex; align-items: center; gap: .5em; border-bottom: .13em solid #d6ae75 }
+#questions summary span::after {
+  content: ''; flex: 0 0 .36em; height: .36em; border-bottom: .11em solid;
+  border-right: .11em solid; transform: translateY(-.1em) rotate(45deg);
+}
+#questions details[open] summary span::after { transform: translateY(.1em) rotate(225deg) }
+#questions summary:hover span { background: #ffcd71; color: #35291f }
+#questions summary:hover span::before { border-left-color: #ffcd71 }
+#questions .answer { text-align: left; max-width: 36rem; margin-inline: auto }
+footer { justify-content: center; text-align: center; padding-block: 1.25rem; border-color: #e5d9b7 }
+footer .maker, footer p { display: flex; flex-wrap: wrap; align-items: center; justify-content: center }
+footer .maker { gap: .4em }
+footer .maker a { font-weight: 800 }
+.goodbye { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 1rem }
+footer a:focus-visible { outline-color: #222 }
+@media (max-width: 42rem) {
+  #questions .answers { margin-top: 1rem }
+  #questions summary span { padding: .75em; font-size: clamp(1rem,4.9vw,1.25rem) }
+  #questions .answer p { padding-block: .55em 1em }
+}
+
+/* The lane passes the front doors before the camera turns downwards. */
+.journey main #get { isolation: auto }
+.journey main #get .model { z-index: 100 !important }
+.journey #get::after {
+  content: ''; position: absolute; pointer-events: none; inset: auto 0 -1px;
+  height: 10%; background: #fcf6df; z-index: 20;
+  clip-path: ellipse(50% 38% at 50% 100%);
+}
+
+/* Keep two clear bands for the four notes on square and short phones. */
+@media (max-height: 530px) {
+  .journey .blocks { top: 3% }
+  .journey .yard .pitch { top: 23% }
+  .journey .yard .redbarn { top: 44% !important }
+
+  .journey .yard #corn { left: 71% }
+  .journey .yard #corn span { font-size: .84rem }
+}
+@media (max-width: 559px) {
+  #try #line { width: 51%; left: 5%; height: 18%; top: 30% }
+  #try #line span { top: -51% }
+  #try #pinwheel { right: 8%; top: 17%; bottom: auto; width: min(26vw,18vh) }
+  #try #line span, #try button span { max-width: 44vw; font-size: clamp(.8125rem,3.4vw,.96rem) }
+  #try #pinwheel span { max-width: 39vw }
+  #try h2 { top: 4%; font-size: clamp(1.52rem,7.8vw,2rem) }
+  #barn #butterfly { left: 72%; top: 3% }
+}
+@media (max-width: 559px) and (max-height: 630px) {
+  .journey .blocks { width: min(86vw,69vh); top: 3% }
+  .journey .yard .pitch { top: 21%; font-size: 1rem }
+  .journey .yard #corn { left: 76%; width: 38% }
+
+  .journey #try #line .washing { width: 20% }
+  .journey #try #line span { top: -65% }
+  .journey #try #pinwheel { right: 11% }
+  .journey #try #pinwheel span { max-width: 40vw }
+  .journey #try .next-stop { bottom: 1.5% }
+}
+@media (min-width: 560px) and (max-height: 510px) {
+  .journey .blocks { width: 60vh; top: 2% }
+  .journey .yard .pitch { top: 20%; font-size: .94rem }
+  .journey .yard #corn { width: 25%; left: 73% }
+  .journey .yard #corn svg { width: min(10vw,14vh) }
+}
+/* Keep the full width of each letter between the toolbar and the tagline. */
+@media (min-width: 560px) and (max-height: 380px) {
+  .journey .block { height: 14vh }
+  .journey .block svg { transform: rotate(var(--tilt)) scaleY(.87) }
+}
+@media (max-width: 359px) {
+  .journey #try #pinwheel { right: 12% }
+  .journey #try #pinwheel span { font-size: .78rem; max-width: 42vw }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .playing :is(#try,#barn) button:enabled:hover > span, .playing #corn:hover > span { background: #fff2c7 }
+}
+@media (max-width: 559px) {
+  #try #pinwheel { right: 12% }
+  .journey #try #line span { max-width: 42vw }
+}
+@media (max-height: 339px) {
+  .yard .perch { top: 77% }
+  .yard .pitch { top: 19% }
+}
+#line { touch-action: auto; cursor: auto }
+#try #line .shirt { pointer-events: auto; touch-action: none; cursor: grab }
+.journey .rail #chase.hanging canvas:not(.follower) { z-index: 1080 !important }
+#try #pinwheel:focus-visible .desktop { display: none }
+#try #pinwheel:focus-visible .phone { display: inline }
+#get .down, #barn > a, #try .next-stop { text-decoration: none }
+
+.utilities { display: flex; gap: inherit; align-items: center }
+.utilities.along {
+  position: absolute; top: .5rem; right: .6rem; border-radius: 2em;
+  background: #fffbed; gap: 0; padding: 0 .2rem;
+}
+.utilities.along #sound > span { display: none }
+.utilities.along #pause { font-size: 0; gap: 0 }
+.utilities.along #pause::before { display: block }
+.utilities.along button { border-radius: 50% }
+.utilities.along button:focus-visible { outline-offset: -3px }
+#chase canvas, .forager canvas { will-change: transform }
+@media (max-width: 559px) {
+  .utilities.along { top: 4px; right: 4px }
+  .journey #try h2 { left: 4%; max-width: 63%; font-size: min(6.9vw,2rem) }
+  .journey #barn #butterfly { left: 64%; top: max(56px,7%) }
+  .journey #night .moon { left: 7%; top: 6% }
+}
+@media (max-height: 540px) {
+  .utilities.along { top: 3px; right: 3px }
+  .journey #barn #butterfly { left: 69% }
+}
+.static-barn { position: absolute; width: min(52vw,58vh); top: 49%; left: 45%; translate: -50% -50% }
+.yard .static-barn { width: min(32vw,45vh); left: 16%; top: 54% }
+html:not(.journey):not(.ready) .yard, html:not(.journey):not(.ready) main :is(#try,#barn,#get) {
+  background: linear-gradient(#bde8fb 45%, #a4ce64 45% 68%, #f5d698 68% 86%, #95c257 86%);
+}
+
+html:not(.ready) .watch-note { display: none }
+/* As the farm passes below the toolbar, leave the same clear strip over
+   each incoming heading and note, even halfway between stops. */
+.journey .held .view { z-index: 1000 }
+.journey #try h2 { top: max(55px,6%) }
+.journey .held .heading { top: max(55px,6%) }
+@media (max-height: 620px) {
+  .journey #try h2 { font-size: min(6.6vw,1.5rem) }
+  .journey #try #pinwheel { top: 17%; bottom: auto }
+}
+@media (min-width: 560px) and (max-height: 530px) {
+  .journey #try #line span { top: -20% }
+  .journey #try #pinwheel { top: max(55px,12%); width: min(14vw,21vh) }
+  .journey #try h2 { font-size: 1.25rem }
+}
+
+/* The middle of the path stays open. The toys stand on its two verges. */
+#night .lawn { z-index: -2 }
+.journey .yard #corn { top: var(--grain-y); translate: -50% calc(-100% + min(2vw,2vh)) }
+@media (min-aspect-ratio: 1/1) { #try #pinwheel { right: 19% } }
+#try #sack, #try #dig { flex-direction: row; translate: none; width: auto; bottom: 5%; gap: 1vw }
+#try #sack { left: 8% }
+#try #dig { left: 49% }
+#try #sack svg { width: min(9vw,13vh) }
+#try #dig svg { width: min(15vw,21vh) }
+#try #sack span, #try #dig span { flex: none }
+@media (max-aspect-ratio: 6/5) {
+  #try #sack, #try #dig { flex-direction: column; bottom: 12%; gap: 0; translate: -50% 0 }
+  #try #sack { left: 25% }
+  #try #dig { left: 73% }
+  #try #sack svg { width: min(18vw,8vh) }
+  #try #dig svg { width: min(27vw,14vh) }
+  #try .next-stop { bottom: 1.5% }
+}
+@media (max-height: 560px) and (max-aspect-ratio: 6/5) {
+  #try #sack, #try #dig { bottom: 14% }
+  #try #sack svg { width: 7vh }
+  #try #dig svg { width: 11vh }
+  #try #dig span, #try #sack span { padding-block: .25em }
+}
+@media (min-aspect-ratio: 6/5) and (max-width: 920px) {
+  #try #sack { left: 3% }
+  #try #dig { left: 36% }
+  #try #dig svg { width: 10vw }
+  #try #sack span, #try #dig span { font-size: .8rem }
+}
+
+/* The bird can walk in front without taking a press meant for Try me. */
+.pitch h1 { position: relative; z-index: 1150; font-size: inherit }
+.listen {
+  position: relative; z-index: 540; pointer-events: auto; margin: 3.6svh auto 0;
+  width: 6.8em; font-size: clamp(1.125rem,min(2.65vw,4svh),2.875rem);
+  font-weight: 800; line-height: 1.05; color: var(--ink); background: var(--orange);
+  border-radius: .48em; border-bottom: .15em solid #ae591d;
+}
+#try-me {
+  width: 100%; padding: .34em .25em 1.14em; letter-spacing: -.04em;
+  border-radius: inherit; gap: .3em;
+}
+#try-me svg { width: 1em; height: 1em }
+#call-note {
+  position: absolute; inset: auto 0 .41em; pointer-events: none;
+  font-size: max(.75rem,.58em); font-weight: 600; letter-spacing: -.02em;
+}
+.listen:hover { background: #ffc454 }
+@media (prefers-reduced-motion: no-preference) {
+  .listen:has(:active) { translate: 0 2px }
+}
+@media (max-aspect-ratio: 1/1) {
+  .listen { font-size: clamp(1.125rem,min(5.8vw,3.6svh),2.6rem); margin-top: clamp(2.7svh,32svh - 41vw,13svh) }
+}
+@media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 4/5) {
+  .yard .blocks { width: 78vw }
+  .yard .pitch, .journey .yard .pitch { top: calc(6% + 16vw); font-size: clamp(1rem,4vw,1.5rem) }
+  .yard .redbarn { top: 49% !important }
+  .yard .yard-fence { top: 51% !important }
+}
+@media (max-width: 559px) {
+  .yard .redbarn { left: 16% !important; --size: .55 !important }
+  .yard .yard-fence { left: 73% !important; top: 48% !important; --size: .6 !important }
+}
+@media (max-height: 640px) {
+  .listen { margin-top: 1.7svh }
+  .journey { --big: 1.15 }
+  .moved.at-fence #chase canvas { --magnify: 1.15 }
+}
+@media (max-height: 469px) {
+  :root { --big: .96 }
+  .yard .yard-fence { left: 76% !important }
+  .moved.at-fence #chase canvas { --magnify: .96 }
+}
+#solo { display: none; position: absolute; width: min(145%,66vw,39svh); aspect-ratio: 264/218; left: 50%; top: 80%; translate: -60% -80% }
+/* In a short window, stand to the left of Try me so a raised wing and
+   the sleep marks both have room above the bird. */
+@media (min-width: 560px) and (max-height: 469px) {
+  #solo { width: min(145%,46svh); left: calc(50% - 5rem) }
+}
+#solo canvas { position: absolute; top: 0; left: 0 }
+.calling #solo { display: block }
+.calling .perch img, .calling #chase canvas { visibility: hidden }
+@media (max-height: 640px) {
+  html:not(.journey) .yard { height: max(285px,100svh - var(--header)) }
+  html:not(.journey) .perch { width: min(65vw,40svh); top: 73% }
+}
+
+/* The house, its sign and the lane have separate depth ranges. A house
+   always keeps its projected proportions, even on a very wide display. */
+main #get {
+  text-align: center;
+  height: max(640px, min(100svh, 1400px));
+}
+.journey main #get { height: 100%; padding: 0 }
+#get h2, #get > p, .platforms, #get .down {
+  position: absolute;
+  z-index: 700;
+  left: 50%; translate: -50% 0;
+}
+#get h2 {
+  top: 5.2%; margin: 0; white-space: nowrap;
+  font-size: min(10vw, 9.4vh, 8.6rem);
+}
+#get > p { top: 16%; width: 96%; font-size: clamp(1rem,min(2.1vw,2.8vh),2rem); font-weight: 700 }
+#get .down { bottom: .6%; white-space: nowrap; z-index: 1100; margin: 0 }
+.platforms {
+  width: min(92%,154vh);
+  top: 21%; height: 47%;
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3%;
+}
+.coop { position: relative }
+.house {
+  position: absolute; width: 61%; height: 100%;
+  top: 0; left: 15%; overflow: visible;
+}
+.coop:first-child .house { left: auto; right: 15% }
+.coop .download {
+  position: absolute; bottom: 0; right: 0; width: 41%;
+  flex-direction: column; letter-spacing: -.02em;
+  gap: .24em; padding: .73em .45em 1.04em; line-height: 1.12;
+  color: #462b1a; background: none; isolation: isolate;
+  font-size: clamp(.85rem,min(1.68vw,2.51vh),2.2rem);
+  border-radius: .36em; white-space: nowrap; text-decoration: none;
+}
+.coop:first-child .download { left: 0; right: auto }
+.timber { position: absolute; width: 100%; height: 100%; inset: 0; z-index: -1; overflow: visible; pointer-events: none }
+.coop .download strong { font-size: 1.66em; letter-spacing: -.04em; line-height: 1 }
+.coop .download small { font-size: max(.76em,.76rem); font-weight: 600; color: inherit; letter-spacing: normal }
+.coop .download span { font-weight: 800 }
+.coop a.download span { padding: .34em .47em; border-radius: .5em; color: #fffbed; background: #265444 }
+.coop a.download span small { display: block; margin-top: .14em; font-size: max(.68em,.7rem) }
+.coop a.download:hover span { background: #183c30 }
+.coop button.download { cursor: default }
+.coop .download:focus-visible { outline: 3px solid #29201c; outline-offset: 4px }
+.coop .download:active { scale: .97 }
+@media (prefers-reduced-motion: no-preference) {
+  .playing .tenant { transition: transform .24s cubic-bezier(.2,.7,.3,1); transform-origin: -93px 0 }
+  .playing .coop:is(:hover,:focus-within) .tenant { transform: translate(-12px,7px) rotate(-7deg) }
+}
+@media (max-aspect-ratio: 11/10) {
+  .platforms { width: 98%; gap: 1%; top: 24%; height: 44% }
+  .coop .download { width: 60%; right: 5%; font-size: max(.8rem,2vw) }
+  .coop:first-child .download { left: 5% }
+  .house { width: 82%; height: 75%; top: -4%; left: 15% }
+}
+@media (max-aspect-ratio: 3/4), (max-width: 559px) {
+  #get h2 { top: max(56px,7%); font-size: min(12vw,7vh,6rem) }
+  #get > p { top: max(56px + 8vh,15%); font-size: clamp(.82rem,min(4.5vw,2.65vh),2rem) }
+  .platforms { top: 20%; width: 96%; height: 51%; grid-template-columns: 100%; grid-template-rows: minmax(0,1fr) clamp(44px,7vh,86px) minmax(0,1fr); gap: 1.4% }
+  .house { width: 55%; height: 100%; top: 0; left: 0 }
+  .coop:first-child .house { right: 0 }
+  .coop .download { width: 42%; right: 2%; font-size: clamp(.8rem,3.85vw,min(2.03vh,2.1rem)) }
+  .coop:first-child .download { left: 2% }
+  .coop .download small { font-size: max(.79em,.71rem) }
+  #get .model { display: none }
+}
+@media (max-height: 560px) and (min-width: 560px) {
+  .platforms { width: min(98%,163vh) }
+  .coop .download { width: 46%; font-size: max(.78rem,2.4vh); padding-block: .49em .8em; gap: .12em }
+  .coop a.download span { padding: .22em .3em }
+  .coop .download strong { font-size: 1.4em }
+  .coop .download small { font-size: .7rem }
+}
+@media (min-width: 560px) and (max-width: 670px) {
+  .coop .download { min-width: min(8.4rem, 95%); right: 2% }
+  .coop:first-child .download { left: 2% }
+}
+@media (max-height: 540px) {
+  #get .down { bottom: .25%; font-size: .85rem }
+  .journey #get h2 { font-size: min(10vw,7vh) }
+  .journey #get > p { font-size: min(4vw,3.5vh) }
+}
+@media (max-width: 559px) and (max-height: 620px) {
+  .journey #get h2 { font-size: 6vh }
+  .journey #get > p { top: calc(56px + 7vh); font-size: 2.8vh }
+  .journey .platforms { top: calc(56px + 11vh); height: calc(60% - 56px) }
+}
+@media (max-height: 420px) {
+  .journey #get .down { top: 1.5%; bottom: auto; left: 2%; translate: none; min-height: 44px }
+  .journey #get > p { display: none }
+  .journey .platforms { top: 17%; height: 52% }
+}
+/* The quiet layout also appears in very short windows and tall frames. */
+html:not(.journey) #get .down { bottom: 1.5% }
+html:not(.journey) .platforms { width: min(92%,clamp(54rem,154vh,134rem)) }
+@media (max-height: 640px) {
+  html:not(.journey) #get h2 { font-size: min(10vw,3.5rem); top: 4% }
+}
+/* Reserve the same strip of road for a rooster on a short screen. */
+:root #chase canvas.passing, .forager canvas.passing {
+  --magnify: var(--passing-scale);
+  transition: none;
+  transform-origin: 50% 72%;
+}
+
+/* A cup on a wooden stand in the gap between the ramps. */
+.coffee {
+  position: absolute; left: 50%; top: 51%; translate: -50% -50%; z-index: 1;
+  width: 16.6%; flex-direction: column; gap: 0;
+  color: #fffbed; font-size: clamp(.86rem,min(1.93vw,3.05vh),2.6rem);
+  letter-spacing: -.025em; font-weight: 800; line-height: 1.08;
+}
+.coffee svg { width: 3.75em; margin-bottom: -.13em; z-index: 1 }
+.coffee span {
+  text-wrap: balance; width: 100%; padding: .44em .35em .52em;
+  background: #834021; border-block: .16em solid #ac602e;
+  border-bottom: .28em solid #572a16; border-radius: .22em;
+}
+.coffee::after {
+  content: ''; height: 1.4em; width: 13%; background: #a05c30;
+  border-top: .24em solid #6a361e; border-right: .2em solid #744022;
+}
+.coffee:focus-visible { outline: 3px solid #29201c }
+.coffee:hover span { background: #693216 }
+@media (max-aspect-ratio: 11/10) {
+  .coffee { top: 52%; width: 20%; font-size: max(.84rem,2.2vw) }
+}
+@media (max-aspect-ratio: 3/4), (max-width: 559px) {
+  .coop:last-child { grid-row: 3 }
+  .coffee {
+    position: relative; inset: auto; translate: none; grid-row: 2; justify-self: center;
+    flex-direction: row; width: auto; gap: .36em; padding-inline: .7em;
+    background: #834021; border-top: .16em solid #ac602e;
+    border-bottom: .28em solid #572a16; border-radius: .3em;
+    font-size: clamp(.95rem,min(4.6vw,2.6vh),1.65rem);
+  }
+  .coffee svg { width: 2.1em; margin: 0 }
+  .coffee span, .coffee:hover span { background: none; padding: 0; border: none }
+  .coffee:hover { background: #693216 }
+  .coffee::after { content: none }
+  .coop .download { top: 50%; bottom: auto; translate: 0 -50% }
+}
+@media (max-width: 559px) and (max-height: 620px) {
+  .coop .download { padding-block: .45em .69em; gap: .09em }
+  .coop .download strong { font-size: 1.46em }
+  .coop a.download span { padding: .22em .36em }
+}
+
+/* A timber monitor at the edge of the field. Leave the lane below it. */
+main #demo {
+  position: relative;
+  height: clamp(470px,100svh,1440px);
+  background: var(--sky);
+}
+.journey main #demo { height: 100% }
+#demo h2, #demo .next-stop { position: absolute; z-index: 1050 }
+#demo h2 {
+  top: 3%; width: 100%; left: 0;
+  text-align: center; text-wrap: balance;
+  font-size: min(5.4vw,6.5vh,6rem);
+}
+#demo .next-stop { right: 3%; max-width: none; border-bottom: .16em solid #bd8548; text-decoration: none }
+.demo-player {
+  position: absolute; z-index: 1090;
+  --rim: clamp(8px,1.55vh,24px);
+  container-type: inline-size; width: min(92%,72vh,80rem);
+  top: 41.5%; left: 50%; translate: -50% -50%;
+}
+.monitor {
+  position: relative;
+  padding: var(--rim); border-radius: calc(var(--rim)*1.35);
+  background: #e6a05a; border-top: calc(var(--rim)*.4) solid #ffcc84;
+  border-bottom: calc(var(--rim)*.68) solid #8e4c29;
+}
+.monitor::before, .monitor::after {
+  content: ""; position: absolute; width: calc(var(--rim)*.43); aspect-ratio: 1;
+  background: #89502a; border-radius: 50%; top: 49%;
+}
+.monitor::before { left: calc(var(--rim)*.28) }
+.monitor::after { right: calc(var(--rim)*.28) }
+.display {
+  position: relative; overflow: hidden;
+  border-radius: calc(var(--rim)*.5);
+  border: calc(var(--rim)*.35) solid #422c22;
+  aspect-ratio: 16/9; box-sizing: content-box;
+}
+.display img, .display video { position: absolute; inset: 0; width: 100%; height: 100% }
+.display video:not(.show-frame) { opacity: 0 }
+/* The stand and captions share the monitor’s centre line. Reserve the
+   space even on the poster and end card, when the sign disappears. */
+.stand { display: block; width: 33%; margin: calc(-.65*var(--rim)) auto 0 }
+.subtitles {
+  position: relative; isolation: isolate;
+  display: grid; place-items: center; text-align: center; text-wrap: balance;
+  white-space: pre-line; letter-spacing: -.025em; line-height: 1.17;
+  height: 2.94em; width: min(100%,25em);
+  margin: max(6px,1vh) auto 0; padding-inline: .55em;
+  font-size: clamp(.82rem,min(4.5cqi,2.75vh),2.1rem); font-weight: 700;
+  color: #35291f;
+}
+.subtitles > span::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  border-radius: .45em; background: #fffbed;
+}
+.subtitles > span:empty { opacity: 0; visibility: hidden }
+@media (prefers-reduced-motion: no-preference) {
+  .subtitles > span:not(:empty) { transition: opacity 120ms }
+  .subtitles > span.fading { opacity: 0 }
+}
+.subtitles .spoken { color: #a44820 }
+.transport:not([hidden]) { display: flex; align-items: center; gap: 2%; padding-top: max(4px,calc(.5*var(--rim))); margin-bottom: calc(-.5*var(--rim)) }
+.transport button { min-height: 44px; font-weight: 800; font-size: clamp(.94rem,2vh,1.5rem); white-space: nowrap }
+.transport .invite {
+  padding: 0 .85em; border-radius: 2em;
+  color: white; background: #265444;
+}
+.transport .invite:active { background: #35291f }
+.volume:not(.invite) svg { display: none }
+.transport button:focus-visible { outline-offset: 1px }
+@media (max-width: 359px), (max-height: 420px) {
+  .transport .invite { padding-inline: .55em; gap: .28em }
+  .transport .invite svg { width: 1em }
+  .transport button { font-size: .875rem }
+}
+@media (max-height: 360px) { .transport .invite svg { display: none } }
+.transport progress { min-width: 0; flex: 1; accent-color: #265444; height: .8rem }
+.play::before { content: ""; border: .42em solid transparent; border-left: .66em solid; margin-right: -.34em }
+.play.playing::before { width: .24em; height: .78em; border: none; border-inline: .2em solid; margin: 0 }
+@media (max-aspect-ratio: 11/10) {
+  #demo h2 { top: max(56px,8%); font-size: min(7.6vw,5.2vh) }
+  .demo-player { top: 43.5%; width: min(94%,64vh) }
+  #demo .model:not(.daisies) { display: none }
+}
+@media (max-aspect-ratio: 3/4) {
+  .demo-player { top: 44.5%; width: min(94%,65vh); --rim: 2.6vw }
+}
+@media (max-aspect-ratio: 11/20) {
+  .demo-player { top: 47.5% }
+  #demo h2 { top: 10%; left: 10%; width: 80%; font-size: min(10vw,6vh) }
+}
+@media (max-height: 730px) and (min-aspect-ratio: 11/10) {
+  .demo-player { width: min(92%,68vh); --rim: 6px; top: 41.5% }
+  #demo h2 { top: 2%; font-size: min(4.6vw,6vh) }
+  #demo .next-stop { bottom: 1%; min-height: 44px }
+}
+@media (max-height: 540px) and (max-aspect-ratio: 11/10) {
+  .demo-player { width: min(94%,61vh); top: 48%; --rim: 6px }
+}
+@media (max-height: 469px) and (max-width: 559px) {
+  .demo-player { width: min(94%,18.5rem); top: 46%; --rim: 6px }
+  #demo h2 { font-size: clamp(1.3rem,5vw,1.5rem) }
+}
+@media (max-height: 469px) and (min-width: 560px) {
+  main #demo { height: max(340px,100svh) }
+  #demo h2 { text-align: left; width: 19%; left: 2%; top: 5%; font-size: min(3.6vw,6vh) }
+  .demo-player { top: 39%; width: min(54vw,max(278px,76vh)) }
+  #demo .model:not(.daisies) { display: none }
+  .monitor { width: 92%; margin-inline: auto }
+}
