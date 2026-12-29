@@ -1,0 +1,110 @@
+# The rooster: tall and proud, with a big comb, a full cape and long arching
+# tail feathers. See hen.toml for what each number means.
+
+height = 1.32
+
+[torso]
+pivot = [0.0, 0.0, 0.56]
+blend = 0.14
+volumes = [
+    { from = [0.13, 0.0, 0.64], to = [-0.08, 0.0, 0.57], radius = [0.21, 0.2] },
+    { from = [-0.14, 0.0, 0.60], to = [-0.29, 0.0, 0.70], radius = [0.14, 0.08] },
+]
+
+[neck]
+base = [0.19, 0.0, 0.74]
+direction = [0.3, 0.0, 1.0]
+radius = [0.155, 0.088]
+bow = 0.36
+reach = 0.8
+
+[head]
+rest = [0.29, 0.0, 1.10]
+volumes = [{ from = [-0.005, 0.0, 0.005], to = [0.035, 0.0, -0.005], radius = [0.1, 0.086] }]
+join = [-0.03, 0.0, -0.04]
+
+[head.beak]
+at = [0.095, 0.0, -0.005]
+length = 0.115
+droop = 0.038
+radius = 0.042
+
+[head.eye]
+at = [0.075, 0.07, 0.025]
+radius = 0.026
+glint = 0.36
+
+[head.face]
+from = [0.06, 0.08, 0.015]
+to = [0.08, 0.06, -0.035]
+radius = [0.055, 0.042]
+
+[[comb]]
+from = [0.10, 0.065]
+to = [0.135, 0.13]
+radius = [0.032, 0.016]
+[[comb]]
+from = [0.06, 0.09]
+to = [0.08, 0.205]
+radius = [0.038, 0.017]
+[[comb]]
+from = [0.01, 0.10]
+to = [0.01, 0.235]
+radius = [0.04, 0.018]
+[[comb]]
+from = [-0.04, 0.09]
+to = [-0.065, 0.215]
+radius = [0.038, 0.017]
+[[comb]]
+from = [-0.08, 0.07]
+to = [-0.13, 0.16]
+radius = [0.034, 0.016]
+
+[wattles]
+at = [0.085, 0.032, -0.065]
+length = 0.09
+radius = [0.024, 0.036]
+
+[cape]
+feathers = 14
+start = 0.1
+flare = [0.2, 0.27]
+drop = 0.09
+back = 0.15
+width = [0.055, 0.066, 0.026]
+
+[wing]
+shoulder = [0.03, 0.19, 0.65]
+arm = 0.4
+arm_radius = [0.07, 0.05]
+feathers = 8
+flight_from = 5
+length = [0.27, 0.4]
+width = [0.06, 0.066, 0.024]
+hang = 72
+slope = 12
+folded_arm = 0.42
+gather = 34
+
+[tail]
+root = [-0.25, 0.0, 0.68]
+fan = 26
+thin = 0.6
+feathers = [
+    { side = 0.0, rise = 100, curl = 195, length = 1.12, width = [0.045, 0.066, 0.012] },
+    { side = 0.4, rise = 88, curl = 170, length = 0.88, width = [0.04, 0.056, 0.012] },
+    { side = 0.75, rise = 70, curl = 150, length = 0.7, width = [0.04, 0.052, 0.012] },
+    { side = 1.0, rise = 50, curl = 125, length = 0.54, width = [0.04, 0.048, 0.012] },
+    { side = 0.2, rise = 82, curl = 80, length = 0.5, width = [0.05, 0.062, 0.03] },
+]
+
+[leg]
+hip = [-0.02, 0.1, 0.45]
+thigh = 0.2
+shank = 0.28
+thigh_radius = [0.12, 0.062]
+covered = 0.6
+shank_radius = 0.022
+stance = [0.03, 0.1]
+toe = 0.13
+toe_radius = 0.02

@@ -1,0 +1,139 @@
+name: Checks
+
+on:
+  push:
+  workflow_dispatch:
+
+# A new push to a branch stops the checks of the push before it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      # Keep target flags off host build scripts and procedural macros.
+      CARGO_BUILD_TARGET: x86_64-pc-windows-msvc
+      # Reject runner image changes before testing or uploading any installer.
+      INNO_SETUP_VERSION: '6.7.1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust
+        run: |
+          rustup toolchain install --no-self-update
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup component add rustfmt clippy
+      - name: Link the runtime statically and remap build paths
+        run: |
+          "RUSTFLAGS=-C target-feature=+crt-static --remap-path-prefix=$env:USERPROFILE=/build --remap-path-prefix=$env:GITHUB_WORKSPACE=/src" >> $env:GITHUB_ENV
+      - name: Test the Rust workspace
+        run: cargo test --workspace --locked -- --show-output
+      - name: Check Windows formatting and lints
+        run: |
+          cargo fmt -p floxxy-windows --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - name: Test the pictures as they are built for release
+        run: cargo test --release -p floxxy-core --test pictures
+      - name: Check that the approved checksums are untouched
+        run: git diff --exit-code -- core/tests/picture_set/checksums.txt
+      - name: Build the Windows app
+        run: |
+          cargo build --release --locked -p floxxy-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host "Production executable bytes" (Get-Item target/x86_64-pc-windows-msvc/release/floxxy-windows.exe).Length
+      - name: Check version and run without showing windows
+        shell: pwsh
+        run: |
+          $exe = '.\target\x86_64-pc-windows-msvc\release\floxxy-windows.exe'
+          $version = & $exe --version | Out-String
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^Floxxy \d+\.\d+\.\d+') { throw "Unexpected version output '$version'" }
+          Write-Host $version
+          & $exe --self-test | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "Self-test exited with $LASTEXITCODE" }
+      - name: Stage the unsigned release and its sounds
+        run: |
+          New-Item -ItemType Directory -Path target/pc
+          Copy-Item target/x86_64-pc-windows-msvc/release/floxxy-windows.exe target/pc/Floxxy.exe
+          foreach ($clip in 'cluck','peck','squawk','flap','crow','cheep','coo','egg-pop') {
+            Copy-Item "target/x86_64-pc-windows-msvc/release/$clip.wav" target/pc/
+            if ((Get-FileHash "target/pc/$clip.wav").Hash -ne (Get-FileHash "sounds/$clip.wav").Hash) {
+              throw "Unexpected sound file for $clip"
+            }
+          }
+          Get-FileHash target/pc/Floxxy.exe | Format-List
+      - name: Check normal and delay-loaded DLLs
+        run: .\windows\tests\Imports.ps1
+      - name: Collect licence notices for the locked dependencies
+        run: python windows/notices.py
+      - name: Check out the previous installer and app for upgrade tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 67e38d7e14972b95abba01101df7f8bd107c25f8
+          path: target/previous
+      - name: Build the previous Windows app in isolation
+        working-directory: target/previous
+        run: |
+          cargo build --release --locked -p floxxy-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path target/pc
+          Copy-Item target/x86_64-pc-windows-msvc/release/floxxy-windows.exe target/pc/Floxxy.exe
+          Copy-Item sounds/*.wav target/pc/
+      - name: Check installation, updates, running-app protection and cleanup
+        run: .\windows\tests\Installer.ps1
+      - name: Save the tested installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Floxxy-Setup-x64
+          path: target/installer/Floxxy-Setup-x64.exe
+          retention-days: 14
+          if-no-files-found: error
+      - name: Save the Windows zip before building the instrumented app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Floxxy-Windows-x64
+          path: target/pc/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Build the instrumented test binary
+        run: cargo build --release --locked -p floxxy-windows --features desktop-tests
+      - name: Compile the separate desktop test driver
+        run: |
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /out:target\Desktop.exe /reference:System.Windows.Forms.dll /reference:Accessibility.dll /reference:System.Drawing.dll windows\tests\Desktop.cs
+      - name: Verify pixels, click-through, input and normal quit
+        run: .\target\Desktop.exe .\target\x86_64-pc-windows-msvc\release\floxxy-windows.exe screen
+      - name: Capture light and dark panels
+        if: always() && hashFiles('target/Desktop.exe') != ''
+        run: |
+          .\target\Desktop.exe .\target\x86_64-pc-windows-msvc\release\floxxy-windows.exe light
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\target\Desktop.exe .\target\x86_64-pc-windows-msvc\release\floxxy-windows.exe dark
+      - name: Compare pointer and desktop across four forced exits
+        if: always() && hashFiles('target/Desktop.exe') != ''
+        run: .\target\Desktop.exe .\target\x86_64-pc-windows-msvc\release\floxxy-windows.exe kill
+      - name: Measure two picker turns at three render scales
+        if: always() && hashFiles('target/Desktop.exe') != ''
+        run: .\target\Desktop.exe .\target\x86_64-pc-windows-msvc\release\floxxy-windows.exe turns
+      - name: Measure CPU and memory in separate sessions
+        if: always() && hashFiles('target/Desktop.exe') != ''
+        run: .\target\Desktop.exe .\target\x86_64-pc-windows-msvc\release\floxxy-windows.exe cost
+      - name: Save desktop evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-desktop
+          path: windows-results/
+          retention-days: 14
+          if-no-files-found: warn

@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["core", "studio", "windows"]
+
+[workspace.dependencies]
+libm = { version = "0.2.16", default-features = false }
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+publish = false
+
+[profile.release]
+codegen-units = 1
+lto = true
+
+# Motion replays draw thousands of frames with the same pixel checks as release.
+# Keep test assertions and overflow checks, optimize the rasterizer.
+[profile.test.package.floxxy-core]
+opt-level = 2
+
+[profile.test.package.libm]
+opt-level = 2

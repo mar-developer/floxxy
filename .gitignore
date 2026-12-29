@@ -1,0 +1,16 @@
+.DS_Store
+node_modules/
+dist/
+build/
+target/
+.build/
+.env*
+*.pfx
+*.p12
+
+# Private working notes. They stay on Mar's computer and are never published.
+/CLAUDE.md
+/AGENTS.md
+/docs/BRIEF.md
+/docs/PLAN.md
+/.private/

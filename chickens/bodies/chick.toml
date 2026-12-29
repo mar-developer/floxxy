@@ -1,0 +1,82 @@
+# The chick: a round ball with a big head, tiny wings, no comb and short legs.
+# See hen.toml for what each number means.
+
+height = 0.62
+comb = []
+
+[torso]
+pivot = [0.0, 0.0, 0.24]
+blend = 0.06
+volumes = [
+    { from = [0.02, 0.0, 0.235], to = [-0.05, 0.0, 0.235], radius = [0.165, 0.168] },
+    { from = [-0.13, 0.0, 0.28], to = [-0.2, 0.0, 0.33], radius = [0.085, 0.035] },
+]
+
+[neck]
+base = [0.05, 0.0, 0.32]
+direction = [0.3, 0.0, 1.0]
+radius = [0.1, 0.09]
+bow = 0.3
+reach = 0.34
+
+[head]
+rest = [0.09, 0.0, 0.485]
+volumes = [{ from = [0.0, 0.0, 0.0], to = [0.02, 0.0, -0.01], radius = [0.147, 0.138] }]
+join = [-0.01, 0.0, -0.05]
+
+[head.beak]
+at = [0.145, 0.0, -0.02]
+length = 0.07
+droop = 0.02
+radius = 0.036
+
+[head.eye]
+at = [0.115, 0.085, 0.015]
+radius = 0.027
+glint = 0.36
+
+[wattles]
+at = [0.0, 0.0, 0.0]
+length = 0.0
+radius = [0.0, 0.0]
+
+[cape]
+feathers = 0
+start = 0.0
+flare = [0.0, 0.0]
+drop = 0.0
+back = 0.0
+width = [0.0, 0.0, 0.0]
+
+[wing]
+shoulder = [0.02, 0.16, 0.29]
+arm = 0.12
+arm_radius = [0.045, 0.04]
+feathers = 3
+flight_from = 3
+length = [0.11, 0.13]
+width = [0.04, 0.042, 0.018]
+hang = 72
+slope = 14
+folded_arm = 0.25
+gather = 20
+
+[tail]
+root = [-0.19, 0.0, 0.33]
+fan = 38
+thin = 0.7
+feathers = [
+    { side = 0.0, rise = 52, curl = 0, length = 0.07, width = [0.03, 0.03, 0.018] },
+    { side = 1.0, rise = 40, curl = 0, length = 0.06, width = [0.03, 0.028, 0.016] },
+]
+
+[leg]
+hip = [-0.01, 0.07, 0.14]
+thigh = 0.07
+shank = 0.09
+thigh_radius = [0.055, 0.04]
+covered = 0.4
+shank_radius = 0.015
+stance = [0.02, 0.065]
+toe = 0.07
+toe_radius = 0.014

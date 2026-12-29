@@ -1,0 +1,13 @@
+[package]
+name = "floxxy-studio"
+description = "Draws turnarounds and test pictures from the Floxxy core, with no window."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+floxxy-core = { path = "../core" }
+gif = { version = "0.14", default-features = false, features = ["std"] }
+png = "0.18"

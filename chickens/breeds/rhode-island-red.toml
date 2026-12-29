@@ -1,0 +1,65 @@
+# Rhode Island Red: deep russet, with a dark tail and yellow legs.
+#
+# A breed gives each body a name, its colours and, if they differ from the
+# body's own, the sizes of its parts. Colours are flat; there are no blends.
+
+name = "Rhode Island Red"
+# Its place in the list. The next new breed takes the next number. Once a breed
+# is released its number never changes, because the apps remember it.
+order = 1
+
+[hen]
+name = "Ruby"
+
+[hen.colours]
+body = "#8f3d20"
+# Head, neck and the feathers that drape from it.
+cape = "#a34a26"
+wing = "#74301a"
+# The long feathers at the end of the wing.
+flight = "#4e2015"
+tail = "#4e2015"
+# Comb and wattles.
+comb = "#d63a2f"
+# The bare skin round the eye.
+face = "#c9382e"
+beak = "#dda13e"
+leg = "#dda13e"
+eye = "#1d1512"
+# The speck of light in the eye.
+glint = "#fff8ec"
+crest = "#a34a26"
+
+[rooster]
+name = "Rusty"
+
+[rooster.colours]
+body = "#7f3019"
+cape = "#c0622a"
+wing = "#662513"
+flight = "#2b2623"
+tail = "#26292a"
+comb = "#d8342b"
+face = "#cc3029"
+beak = "#dda13e"
+leg = "#dda13e"
+eye = "#1d1512"
+glint = "#fff8ec"
+crest = "#c0622a"
+
+[chick]
+name = "Penny"
+
+[chick.colours]
+body = "#d9a566"
+cape = "#d9a566"
+wing = "#bf8648"
+flight = "#bf8648"
+tail = "#bf8648"
+comb = "#d63a2f"
+face = "#d9a566"
+beak = "#d98e34"
+leg = "#d98e34"
+eye = "#1d1512"
+glint = "#fff8ec"
+crest = "#d9a566"

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'">
+<title>Floxxy</title>
+<style>
+body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font:14px/1.5 system-ui,sans-serif}
+header,fieldset,label{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+header{justify-content:space-between;row-gap:10px;padding:8px 0}
+fieldset{margin:0;padding:0;border:0}
+select{font:inherit;font-weight:600;padding:6px 10px;border-radius:8px;background:var(--background,#fff);color:inherit;border:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+button{font:inherit;cursor:pointer;padding:6px 13px;border-radius:8px;border:0;color:inherit;background:transparent}
+button:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+button[aria-pressed=true]{font-weight:600;background:var(--foreground,#171717);color:var(--background,#fff)}
+canvas{display:block;width:100%;height:420px;touch-action:none;background:color-mix(in srgb,currentColor 4%,transparent)}
+p{margin:10px 0}
+</style>
+<header>
+<label>Chicken <select id="chicken"></select></label>
+<fieldset aria-label="Size" id="size"><button>Small</button><button>Medium</button><button>Large</button></fieldset>
+<fieldset aria-label="Rest timing" id="rest">Rest <button>Quick</button><button>Daily</button></fieldset>
+</header>
+<canvas aria-label="Lead the chicken with your pointer"></canvas>
+<p>Move away to make it run or fly. Stop for a peck. Click four times fast or shake to startle it. Scroll or drag. Leave a hen still for 40 seconds on Quick to see her egg hatch.</p>
+<script>
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:!!location.hash});
+const test=location.hash.match(/^#test=(.+)$/);
+function fail(e){
+  document.title='Failed — '+e.message;
+  document.querySelector('p').textContent=document.title;
+}
+async function start(){
+  const compressed=Uint8Array.from(atob('WASM_BYTES'),s=>s.charCodeAt(0));
+  const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const bytes=await new Response(stream).arrayBuffer();
+  const instance=new WebAssembly.Instance(new WebAssembly.Module(bytes));
+  const core=instance.exports;
+  core.launch(test?0:Date.now());
+  const cache=new Map();
+  let chicken=0,size=1,w,h,d,x,y,held=0,pressed=0,scroll=0,dirty=true;
+  const picker=document.getElementById('chicken'), decoder=new TextDecoder();
+  for(let i=0;i<core.catalog_count();i++){
+    const name=decoder.decode(new Uint8Array(core.memory.buffer,core.name(i),core.name_len(i)));
+    picker.add(new Option(name,i));
+  }
+  let rest=0;
+  const controls=['size','rest'].map(id=>Array.from(document.getElementById(id).children));
+  function select(){
+    picker.selectedIndex=chicken;
+    core.choose_chicken(chicken,size);
+    core.quick_rest(rest===0);
+    controls.forEach((buttons,i)=>buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===[size,rest][i])));
+    dirty=true;
+  }
+  picker.onchange=()=>{chicken=picker.selectedIndex;select()};
+  controls.forEach((buttons,i)=>buttons.forEach((b,j)=>b.onclick=()=>{
+    if(i) rest=j; else size=j;
+    select();
+  }));
+  select();
+  function fit(){
+    w=canvas.clientWidth; h=canvas.clientHeight; d=Math.min(devicePixelRatio,2);
+    canvas.width=Math.round(w*d); canvas.height=Math.round(h*d);
+    x=w*0.52; y=h*0.60; dirty=true;
+  }
+  fit();
+  if(!test) window.addEventListener('resize',fit);
+  function point(e){
+    const rect=canvas.getBoundingClientRect();
+    x=Math.min(w,Math.max(0,e.clientX-rect.left));
+    y=Math.min(h,Math.max(0,e.clientY-rect.top));
+    held=e.buttons & 7;
+    dirty=true;
+  }
+  if(!test){
+    canvas.onpointermove=canvas.onpointerup=point;
+    canvas.onpointerdown=e=>{
+      canvas.setPointerCapture(e.pointerId);
+      point(e);
+      pressed|=held;
+    };
+    // Pointerdown fires only for the first depressed mouse button.
+    canvas.onmousedown=e=>{
+      pressed|=e.button===0?1:e.button===1?4:e.button===2?2:0;
+      point(e);
+    };
+    canvas.oncontextmenu=e=>e.preventDefault();
+    canvas.onpointercancel=window.onblur=()=>{held=0; dirty=true};
+    canvas.addEventListener('wheel',e=>{
+      e.preventDefault();
+      point(e);
+      scroll-=(e.deltaY||e.deltaX)/(e.deltaMode===0?100:1);
+    },{passive:false});
+  }
+  function draw(dt){
+    const delay=core.step(dt,x,y,held,pressed,scroll,w,h,d);
+    dirty=false; pressed=scroll=0;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const ids=new Set();
+    for(let i=0;i<core.count();i++){
+      const n=core.side(i),id=core.id(i);
+      ids.add(id);
+      let tile=cache.get(id);
+      if(!tile||tile.width!==n){
+        tile=document.createElement('canvas');
+        tile.width=tile.height=n;
+        cache.set(id,tile);
+      }
+      if(core.changed(i)){
+        const src=new Uint8Array(core.memory.buffer,core.pixels(i),n*n*4);
+        const image=new ImageData(n,n),out=image.data;
+        for(let j=0;j<src.length;j+=4){
+          const a=src[j+3];
+          if(!a) continue;
+          out[j]=src[j]*255/a; out[j+1]=src[j+1]*255/a; out[j+2]=src[j+2]*255/a;
+          out[j+3]=a;
+        }
+        tile.getContext('2d').putImageData(image,0,0);
+      }
+      ctx.drawImage(tile,Math.round(core.left(i)*d),Math.round(core.top(i)*d));
+    }
+    for(const key of cache.keys()) if(!ids.has(key)) cache.delete(key);
+    return delay;
+  }
+  if(test){
+    const frames=Math.ceil(Number(test[1])*60);
+    if(!(frames>0&&frames<=36000)) throw Error('Invalid test duration');
+    let feathers=false;
+    for(let frame=0;frame<frames;frame++){
+      const age=frame-240*picker.length;
+      if(age>=0){
+        if(!age){chicken=0; size=1; rest=0; select()}
+        x=w*(0.25+0.55*Math.min(1,Math.max(0,(age-42*60)/180)));
+        y=h*0.55;
+        draw(1/60);
+        if(age===34*60&&core.count()!==2) throw Error('Missing egg');
+        if(age===40*60+20&&core.count()!==3) throw Error('Missing hatchling or shell');
+        if(age>=42*60&&core.count()!==2) throw Error('Expected hen and hatchling');
+        continue;
+      }
+      const f=frame%240;
+      if(!f){ chicken=Math.floor(frame/240)%picker.length; size=(chicken+1)%controls[0].length; rest=chicken%2; select(); }
+      x=w*(f<15?0.12:f<80?0.92:f<150?0.7:0.7-0.46*Math.min(1,(f-150)/52));
+      y=h*(f<40?0.7:0.49);
+      pressed=Number([82,88,94,100,150].includes(f));
+      scroll=f===136?1:0;
+      held=Number(f>=150&&f<=202);
+      draw(1/60);
+      if(!core.count() || !core.side(0)) throw Error('Missing chicken at '+frame);
+      feathers ||= core.count()>1;
+    }
+    if(frames>100 && !feathers) throw Error('No feathers');
+    if(!ctx.getImageData(0,0,canvas.width,canvas.height).data.some(v=>v)) throw Error('Blank canvas');
+    document.title='ok';
+    return;
+  }
+  let last,delay=0;
+  function tick(now){
+    try{
+      const dt=(now-(last??now))/1000;
+      if(dirty||dt+0.001>=delay){delay=draw(dt);last=now}
+      requestAnimationFrame(tick);
+    }catch(e){fail(e)}
+  }
+  requestAnimationFrame(tick);
+}
+start().catch(fail);
+</script>
+</html>

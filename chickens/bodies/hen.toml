@@ -1,0 +1,135 @@
+# The hen: plump, with a small head and an upright tail.
+#
+# Lengths are in rig units; a hen is about one unit tall. Positions are
+# [forward, left, up], measured from the ground under the middle of the chicken.
+# Positions on the head are measured from the middle of the head.
+# Angles are in degrees.
+
+# From the feet to the top of the comb, standing at rest.
+height = 1.0
+
+[torso]
+# The point the body tips around, and how softly its volumes join.
+pivot = [0.0, 0.0, 0.42]
+blend = 0.14
+# Each volume is a ball that slides and changes size from one end to the other.
+volumes = [
+    { from = [0.09, 0.0, 0.435], to = [-0.10, 0.0, 0.425], radius = [0.232, 0.24] },
+    { from = [-0.15, 0.0, 0.47], to = [-0.30, 0.0, 0.59], radius = [0.17, 0.10] },
+]
+
+[neck]
+# Where the neck leaves the body, which way, and how thick it is at each end.
+base = [0.17, 0.0, 0.54]
+direction = [0.45, 0.0, 0.9]
+radius = [0.15, 0.09]
+# How strongly it bends, and how far the head can get from the base.
+bow = 0.36
+reach = 0.6
+
+[head]
+# Where the head is at rest.
+rest = [0.29, 0.0, 0.82]
+volumes = [{ from = [-0.005, 0.0, 0.005], to = [0.03, 0.0, -0.005], radius = [0.105, 0.09] }]
+# Where the neck comes in.
+join = [-0.03, 0.0, -0.04]
+
+[head.beak]
+at = [0.095, 0.0, -0.01]
+length = 0.105
+droop = 0.03
+radius = 0.04
+
+[head.eye]
+at = [0.075, 0.075, 0.025]
+radius = 0.027
+# The speck of light, as a share of the eye.
+glint = 0.36
+
+# The bare skin round the eye and down to the beak.
+[head.face]
+from = [0.065, 0.08, 0.02]
+to = [0.08, 0.06, -0.03]
+radius = [0.05, 0.035]
+
+# The points of the comb, from the front. Positions are [forward, up].
+[[comb]]
+from = [0.085, 0.075]
+to = [0.10, 0.125]
+radius = [0.026, 0.014]
+[[comb]]
+from = [0.045, 0.09]
+to = [0.05, 0.165]
+radius = [0.03, 0.015]
+[[comb]]
+from = [0.0, 0.095]
+to = [-0.01, 0.17]
+radius = [0.03, 0.015]
+[[comb]]
+from = [-0.045, 0.085]
+to = [-0.07, 0.14]
+radius = [0.028, 0.014]
+
+[wattles]
+at = [0.085, 0.028, -0.06]
+length = 0.05
+radius = [0.018, 0.026]
+
+# Feathers that drape from the neck over the shoulders.
+[cape]
+feathers = 12
+# Where on the neck they start: 0 is the body, 1 is the head.
+start = 0.12
+# How far out they lie at the breast and at the back, and how far down each of
+# them they come.
+flare = [0.2, 0.27]
+drop = 0.05
+back = 0.09
+# Width at the root, in the middle and at the tip.
+width = [0.055, 0.074, 0.046]
+
+[wing]
+shoulder = [0.04, 0.2, 0.50]
+arm = 0.36
+arm_radius = [0.07, 0.05]
+# How many feathers, and which one the long flight feathers start from.
+feathers = 8
+flight_from = 5
+# Length of the first feather at the body and the last one at the hand.
+length = [0.27, 0.36]
+width = [0.06, 0.07, 0.03]
+# Folded: how steeply the arm hangs, how far the feathers slope down toward the
+# tail, how short the arm gets, and how much the feathers gather to a point.
+hang = 72
+slope = 0
+folded_arm = 0.42
+gather = 34
+
+[tail]
+root = [-0.28, 0.0, 0.57]
+# How far the outermost feathers point to the side.
+fan = 42
+thin = 0.55
+# side is 0 in the middle and 1 at the edge of the fan; those off the middle
+# come in pairs. rise is the angle above level, curl how far it bends over.
+feathers = [
+    { side = 0.0, rise = 72, curl = 0, length = 0.37, width = [0.04, 0.06, 0.045] },
+    { side = 0.35, rise = 62, curl = 0, length = 0.37, width = [0.04, 0.06, 0.045] },
+    { side = 0.7, rise = 50, curl = 0, length = 0.35, width = [0.04, 0.06, 0.045] },
+    { side = 1.0, rise = 36, curl = 0, length = 0.32, width = [0.04, 0.055, 0.04] },
+]
+
+[leg]
+hip = [-0.02, 0.095, 0.30]
+# The two bones. Nearly alike, so that the leg can fold when she sits.
+thigh = 0.135
+shank = 0.195
+# The feathered part of the leg: how thick at each end, and how much of the
+# upper bone it covers.
+thigh_radius = [0.10, 0.07]
+covered = 0.45
+shank_radius = 0.02
+# Where a foot stands at rest: [forward, left].
+stance = [0.03, 0.1]
+toe = 0.115
+toe_radius = 0.018

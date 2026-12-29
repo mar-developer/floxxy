@@ -1,0 +1,80 @@
+# White Leghorn: slim and alert, in warm off-white, with a bright red comb,
+# white earlobes, and yellow beak and legs.
+#
+# None of these whites is pure. The lightest is on the head and neck, and each
+# part further down or back is a clear step darker, so the bird keeps its shape
+# on a white window, where the light line around it cannot help.
+
+name = "White Leghorn"
+order = 2
+
+[hen]
+name = "Pearl"
+
+[hen.sizes]
+plump = 0.88
+neck = 1.08
+comb = 1.3
+# The hen's comb is too tall to stand, and falls over to one side.
+comb_flop = 105
+wattles = 1.15
+earlobes = 1.0
+tail = 1.0
+
+[hen.colours]
+body = "#e4dcca"
+cape = "#f3ecdd"
+wing = "#d0c6b0"
+flight = "#b5a98f"
+tail = "#ddd4c1"
+comb = "#d9342b"
+face = "#d9342b"
+beak = "#e6ac3c"
+leg = "#e6ac3c"
+eye = "#1d1512"
+glint = "#fff8ec"
+crest = "#f3ecdd"
+earlobe = "#ffffff"
+
+[rooster]
+name = "Duke"
+
+[rooster.sizes]
+plump = 0.88
+neck = 1.05
+comb = 1.2
+wattles = 1.15
+earlobes = 1.0
+tail = 1.1
+
+[rooster.colours]
+body = "#dfd6c4"
+cape = "#f3ecdd"
+wing = "#cdc2ab"
+flight = "#b5a98f"
+tail = "#e1d9c8"
+comb = "#d9342b"
+face = "#d9342b"
+beak = "#e6ac3c"
+leg = "#e6ac3c"
+eye = "#1d1512"
+glint = "#fff8ec"
+crest = "#f3ecdd"
+earlobe = "#ffffff"
+
+[chick]
+name = "Dot"
+
+[chick.colours]
+body = "#f3d774"
+cape = "#f3d774"
+wing = "#dcb84e"
+flight = "#dcb84e"
+tail = "#dcb84e"
+comb = "#d9342b"
+face = "#f3d774"
+beak = "#e2953a"
+leg = "#e2953a"
+eye = "#1d1512"
+glint = "#fff8ec"
+crest = "#f3d774"

@@ -1,0 +1,28 @@
+[package]
+name = "floxxy-windows"
+description = "The Windows app around the Floxxy core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+floxxy-core = {path="../core"}
+
+[target.'cfg(windows)'.dependencies]
+libm.workspace = true
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation", "Win32_Media_Audio", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi",
+    "Win32_Security", "Win32_System_Console", "Win32_System_LibraryLoader",
+    "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_HiDpi", "Win32_UI_Controls", "Win32_UI_Accessibility",
+    "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
+] }
+windows = { version = "0.101", default-features = false, features = [
+    "Win32_System_Com", "Win32_UI_Accessibility", "Win32_Foundation",
+    "Win32_Graphics_Direct2D_Common", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi", "UI_ViewManagement", "Media_Core", "Media_Playback", "Storage_Streams","std", "Win32_System_WinRT",
+] }
+
+[features]
+desktop-tests = []

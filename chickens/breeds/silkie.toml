@@ -1,0 +1,104 @@
+# Silkie: small, round and all fluff, in buff. A pom-pom crest, fluffy cheeks,
+# feathered feet and a cushion for a tail, with dark skin and a mulberry comb.
+
+name = "Silkie"
+order = 4
+
+[hen]
+name = "Mochi"
+
+[hen.sizes]
+plump = 1.0
+neck = 0.72
+legs = 0.8
+comb = 0
+walnut = 0.8
+wattles = 0
+earlobes = 1.3
+# No drape of separate feathers, only fluff.
+cape = 0
+tail = 0
+cushion = 1.5
+wings = 0.8
+fluff = 1.0
+crest = 1.6
+muff = 1.0
+leg_feathers = 1.0
+
+[hen.colours]
+body = "#e3b673"
+# The fluffy cheeks.
+cape = "#edc88b"
+wing = "#d3a15c"
+flight = "#d3a15c"
+tail = "#d9aa64"
+comb = "#6b2f46"
+face = "#5b5368"
+beak = "#4d4a57"
+leg = "#4d4a57"
+eye = "#120e0d"
+glint = "#fff8ec"
+crest = "#f2d199"
+earlobe = "#4fb3b5"
+
+[rooster]
+name = "Biscuit"
+
+[rooster.sizes]
+plump = 1.12
+neck = 0.72
+legs = 0.6
+comb = 0
+walnut = 1.7
+wattles = 1.0
+earlobes = 1.3
+cape = 0
+tail = 0
+cushion = 2.2
+wings = 0.8
+fluff = 1.0
+crest = 1.6
+crest_sweep = 1.0
+muff = 1.0
+leg_feathers = 1.0
+
+[rooster.colours]
+body = "#dba85f"
+cape = "#e6bb78"
+wing = "#c8924a"
+flight = "#c8924a"
+tail = "#cf9b52"
+comb = "#8a2f4c"
+face = "#5b5368"
+beak = "#4d4a57"
+leg = "#4d4a57"
+eye = "#120e0d"
+glint = "#fff8ec"
+crest = "#eec385"
+earlobe = "#4fb3b5"
+
+[chick]
+name = "Puff"
+
+[chick.sizes]
+plump = 1.1
+neck = 0.8
+fluff = 0.8
+tail = 0
+cushion = 0.7
+crest = 0.7
+leg_feathers = 0.8
+
+[chick.colours]
+body = "#efcf94"
+cape = "#efcf94"
+wing = "#dcb371"
+flight = "#dcb371"
+tail = "#dcb371"
+comb = "#6b2f46"
+face = "#efcf94"
+beak = "#5b5863"
+leg = "#5b5863"
+eye = "#120e0d"
+glint = "#fff8ec"
+crest = "#f5dba8"

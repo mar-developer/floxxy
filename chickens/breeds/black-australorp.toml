@@ -1,0 +1,69 @@
+# Black Australorp: big, round and calm. Black, with a dark green cast as the
+# second tone, a red comb, and dark slate legs and beak.
+
+name = "Black Australorp"
+order = 3
+
+[hen]
+name = "Olive"
+
+[hen.sizes]
+plump = 1.08
+comb = 0.9
+tail = 0.88
+
+[hen.colours]
+body = "#1d2422"
+cape = "#26332f"
+wing = "#2f443d"
+flight = "#151a19"
+tail = "#1a211f"
+comb = "#d23a30"
+face = "#c9352c"
+beak = "#4a4f55"
+leg = "#59616a"
+eye = "#120e0d"
+glint = "#fff8ec"
+crest = "#26332f"
+
+[rooster]
+name = "Onyx"
+
+[rooster.sizes]
+plump = 1.1
+tail = 0.9
+
+[rooster.colours]
+body = "#1d2422"
+cape = "#26332f"
+wing = "#2f443d"
+flight = "#151a19"
+tail = "#22352f"
+comb = "#d23a30"
+face = "#c9352c"
+beak = "#4a4f55"
+leg = "#59616a"
+eye = "#120e0d"
+glint = "#fff8ec"
+crest = "#26332f"
+
+[chick]
+name = "Pepper"
+
+[chick.sizes]
+bib = 1.0
+
+[chick.colours]
+body = "#2b2e2d"
+# Face, breast and belly.
+cape = "#f0e2bd"
+wing = "#3d4442"
+flight = "#3d4442"
+tail = "#3d4442"
+comb = "#d23a30"
+face = "#f0e2bd"
+beak = "#5a5550"
+leg = "#5f656b"
+eye = "#120e0d"
+glint = "#fff8ec"
+crest = "#2b2e2d"
