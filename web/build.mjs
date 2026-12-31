@@ -173,7 +173,7 @@ for (const preview of [false, true]) {
 <script type="application/json" id="sounds">${JSON.stringify(clips.map(clip => readFileSync(out + '/' + clip + '.mp3').toString('base64')))}</script>
 <script type="application/octet-stream" id="scripts">${pack(lenis + plain)}</script><script>${unpack}</script>`
       : `<script src="lenis.js" integrity="${hash(lenis).slice(1, -1)}" defer></script><script src="yard.js" data-clips="${clips.join(' ')}" defer></script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "2e9e3c8e2dce459a946f10d510adace6"}'></script>`,
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e74b1127ec0e4d5caeda10f21dc69ad4"}'></script>`,
   });
   const dest = preview ? `target/web-bold.html` : out + '/index.html';
   const size = Buffer.byteLength(html);
