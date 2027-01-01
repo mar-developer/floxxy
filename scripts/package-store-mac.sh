@@ -5,50 +5,60 @@
 #       For checking only: "Floxxy Store Check", with a name and an ID of its
 #       own, in mac/build/package/Floxxy-store-CHECK-ONLY-do-not-upload.pkg.
 #
-#   scripts/package-store-mac.sh --app-identity "Apple Distribution: …" \
-#       --installer-identity "3rd Party Mac Developer Installer: …" \
-#       --profile <file.provisionprofile> [--build <number>]
+#   scripts/package-store-mac.sh --sign-with-apple-account [--build <number>]
 #       For the App Store: mac/build/package/Floxxy-App-Store.pkg.
 #
-# The identities are names or SHA-1s, as listed by
-#   security find-identity -v
-# --profile is a "Mac App Store Connect" profile for com.mardeveloper.floxxy,
-# made with that same app certificate.
+# THE SECOND ONE CHANGES THINGS IN THE APPLE DEVELOPER ACCOUNT, so ask its owner
+# first. Xcode signs with the account in its settings and makes what is missing
+# there: the App ID com.mardeveloper.floxxy, a "Mac Team Store Provisioning
+# Profile" for it, and the two distribution certificates that Apple keeps for the
+# team. None of their keys come to this Mac. It needs an unlocked Mac and an
+# "Apple Development" certificate of the team in the keychain.
+#
 # --build is only for a second upload of the same version: App Store Connect
 # takes each build number once, and it has to be higher than the last one. It is
 # the version itself otherwise.
+#
+# A package at one of the two places above was made by the last run, and that run
+# reached its end. Older ones are in mac/build/package/older.
 #
 # The code is tested in Apple's sandbox before it is packed, always under the
 # check ID. With Floxxy's real ID, macOS would move the settings of the Floxxy on
 # this Mac into the sandbox. Each new check build leaves one small folder in
 # ~/Library/Containers; the script says which.
 #
-# macOS may ask whether codesign and productbuild may use the keys. The script
-# itself never asks for a password. It needs Xcode, Rust and macOS 26 or later.
+# It needs Xcode, Rust and macOS 26 or later.
 set -euo pipefail
 
 team=Y925XFGLKR
 id=com.mardeveloper.floxxy
 cd "$(dirname "$0")/.."
 out=mac/build/package
+checking=$out/Floxxy-store-CHECK-ONLY-do-not-upload.pkg
+selling=$out/Floxxy-App-Store.pkg
 
 fail() { echo "package-store-mac: $*" >&2; exit 1; }
 step() { echo; echo "== $*"; }
 
-app_identity=
-installer_identity=
-profile=
+# Before anything can fail, so that an older package never passes for a new one.
+mkdir -p "$out/older"
+for old in "$checking" "$selling"; do
+    if [ -e "$old" ]; then mv -f "$old" "$out/older/"; fi
+done
+
+kind=check
+pkg=$checking
 build=
 while [ $# -gt 0 ]; do
     case "$1" in
-        --app-identity | --installer-identity | --profile | --build)
-            [ -n "${2:-}" ] || fail "$1 needs a value"
-            case "$1" in
-                --app-identity) app_identity=$2 ;;
-                --installer-identity) installer_identity=$2 ;;
-                --profile) profile=$2 ;;
-                --build) build=$2 ;;
-            esac
+        --sign-with-apple-account)
+            kind=store
+            pkg=$selling
+            shift
+            ;;
+        --build)
+            [ -n "${2:-}" ] || fail "--build needs a value"
+            build=$2
             shift 2
             ;;
         *) fail "I don't know $1. The top of this file says how to use it." ;;
@@ -58,67 +68,33 @@ done
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# The SHA-1 of the one certificate in the keychain that matches, if it is of the
-# right kind and team. The rest are the arguments for security, then the kinds.
+# The SHA-1 of a certificate of the team that can sign the archive. Xcode replaces
+# that signature, but takes the sandbox and the App ID from it.
 find_identity() {
-    local wanted=$1 policy=$2 found kind
-    shift 2
-    # shellcheck disable=SC2086
-    found=$(security find-identity -v $policy | grep -F -- "$wanted" || true)
-    [ -n "$found" ] || fail "there is no such signing identity in the keychain: $wanted"
-    [ "$(grep -c . <<< "$found")" = 1 ] || fail "more than one identity matches; pass its SHA-1 instead: $wanted"
-    for kind in "$@"; do
-        if [[ $found == *"\"$kind: "*"($team)\"" ]]; then awk '{ print $2 }' <<< "$found"; return; fi
-    done
-    fail "that is not a certificate of team $team of the kind “$1”: $wanted"
+    local hash name
+    while read -r hash name; do
+        if security find-certificate -a -c "$name" -Z -p \
+            | awk -v hash="$hash" '/^SHA-1 hash:/ { on = $3 == hash } on && !/hash:/' \
+            | openssl x509 -noout -subject 2> /dev/null | grep -qE "OU ?= ?$team"; then
+            echo "$hash"
+            return
+        fi
+    done < <(security find-identity -v -p codesigning \
+        | sed -nE 's/^ *[0-9]+\) ([0-9A-F]{40}) "(Apple Development: .*)"$/\1 \2/p')
+    fail "the keychain has no Apple Development certificate of team $team"
 }
 
-# One value from the profile, or nothing.
-in_profile() { plutil -extract "$1" raw -o - "$work/profile.plist" 2> /dev/null || true; }
-
-check_profile() {
-    [ -f "$profile" ] || fail "there is no such file: $profile"
-    security cms -D -i "$profile" -o "$work/profile.plist" 2> /dev/null \
-        && plutil -lint -s "$work/profile.plist" > /dev/null || fail "that is not a provisioning profile: $profile"
-    [ "$(in_profile TeamIdentifier.0)" = "$team" ] || fail "the profile is not of team $team"
-    [ "$(in_profile 'Entitlements.com\.apple\.application-identifier')" = "$team.$id" ] \
-        || fail "the profile is not for $team.$id"
-    [ "$(in_profile 'Entitlements.com\.apple\.developer\.team-identifier')" = "$team" ] \
-        || fail "the profile does not allow the team identifier $team"
-    plutil -extract Platform json -o - "$work/profile.plist" 2> /dev/null | grep -q '"OSX"' \
-        || fail "the profile is not for the Mac"
-    # Development profiles name the Macs they are for, Developer ID ones allow all.
-    [ -z "$(in_profile ProvisionedDevices)$(in_profile ProvisionsAllDevices)" ] \
-        || fail "the profile is not for the App Store: make one of the kind Mac App Store Connect"
-    [[ $(in_profile ExpirationDate) > $(date -u +%Y-%m-%dT%H:%M:%SZ) ]] || fail "the profile has expired"
-    local count index
-    count=$(in_profile DeveloperCertificates)
-    for ((index = 0; index < ${count:-0}; index++)); do
-        [ "$(in_profile "DeveloperCertificates.$index" | base64 -D | shasum | cut -d' ' -f1 | tr a-f A-F)" \
-            != "$app_identity" ] || return 0
-    done
-    fail "the profile was made with another app certificate"
-}
-
-if [ -n "$app_identity$installer_identity$profile" ]; then
-    [ -n "$app_identity" ] && [ -n "$installer_identity" ] && [ -n "$profile" ] \
-        || fail "the App Store needs all three: --app-identity, --installer-identity and --profile"
-    kind=store
-    pkg=$out/Floxxy-App-Store.pkg
+if [ $kind = store ]; then
     [ -z "$build" ] || [[ $build =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || fail "--build is one to three numbers with dots between them"
-    app_identity=$(find_identity "$app_identity" "-p codesigning" "Apple Distribution" "3rd Party Mac Developer Application")
-    installer_identity=$(find_identity "$installer_identity" "" "3rd Party Mac Developer Installer")
-    check_profile
-    [ -z "$(git status --porcelain)" ] || fail "a package for the App Store is made from committed files only, and some have changed"
+    changes=$(git status --porcelain) || fail "Git can't say whether all files are committed"
+    [ -z "$changes" ] || fail "a package for the App Store is made from committed files only, and some have changed"
+    # Behind the lock screen Xcode finds no account.
+    [ "$(ioreg -n Root -d1 -a | plutil -extract IOConsoleLocked raw - 2> /dev/null || true)" != true ] \
+        || fail "this Mac is locked, and then Xcode can't sign for the App Store"
+    identity=$(find_identity)
 else
     [ -z "$build" ] || fail "--build is only for the App Store"
-    kind=check
-    pkg=$out/Floxxy-store-CHECK-ONLY-do-not-upload.pkg
 fi
-
-mkdir -p "$out"
-# An older file must not pass for this one if something fails.
-rm -f "$pkg"
 
 step "Building the store copy"
 mac/scripts/build-app.sh --store > "$work/build.log" 2>&1 || { tail -30 "$work/build.log" >&2; fail "the build failed"; }
@@ -131,6 +107,11 @@ check_app() {
     local app=$1 program="$1/Contents/MacOS/Floxxy" key words
     codesign --verify --deep --strict "$app"
     [ "$(lipo -archs "$program" | xargs -n1 | sort | xargs)" = "arm64 x86_64" ] || fail "the app is not for both processors"
+    # By this mark macOS decides how an app looks and behaves. SwiftPM writes the
+    # oldest macOS the app runs on, in the free copy too, and both copies should
+    # be alike. Info.plist names the SDK it was really compiled with.
+    [ "$(xcrun vtool -show-build "$program" | awk '$1 == "sdk" { print $2 }' | xargs)" = "14.0 14.0" ] \
+        || fail "macOS would show this copy in another style than before. Compare the look tests, then change this check"
     for key in CFBundleIconName CFBundleShortVersionString CFBundleVersion CFBundleSupportedPlatforms \
         LSApplicationCategoryType LSMinimumSystemVersion DTPlatformName DTSDKName DTXcode; do
         plutil -extract "$key" raw "$app/Contents/Info.plist" > /dev/null || fail "Info.plist has no $key"
@@ -169,59 +150,115 @@ for option in --diagnostics --owner-lock --measure; do
 done
 
 if [ $kind = store ]; then
-    step "Signing it for the App Store"
-    app=$work/Floxxy.app
-    ditto "$checked" "$app"
+    step "Signing it for the App Store, with the Apple account in Xcode"
+    archive=$work/Floxxy.xcarchive
+    app=$archive/Products/Applications/Floxxy.app
     plist=$app/Contents/Info.plist
+    mkdir -p "$archive/Products/Applications" "$archive/dSYMs"
+    ditto "$checked" "$app"
     plutil -replace CFBundleIdentifier -string $id "$plist"
     plutil -replace CFBundleName -string Floxxy "$plist"
     plutil -replace CFBundleDisplayName -string Floxxy "$plist"
     [ -z "$build" ] || plutil -replace CFBundleVersion -string "$build" "$plist"
-    cp "$profile" "$app/Contents/embedded.provisionprofile"
     xattr -cr "$app"
     cp mac/store/Floxxy.entitlements "$work/entitlements.plist"
     plutil -insert 'com\.apple\.application-identifier' -string "$team.$id" "$work/entitlements.plist"
     plutil -insert 'com\.apple\.developer\.team-identifier' -string "$team" "$work/entitlements.plist"
-    codesign --force --sign "$app_identity" --entitlements "$work/entitlements.plist" "$app"
+    codesign --force --timestamp=none --sign "$identity" --entitlements "$work/entitlements.plist" "$app"
+
+    cat > "$archive/Info.plist" << PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>ArchiveVersion</key><integer>2</integer>
+    <key>Name</key><string>Floxxy</string>
+    <key>SchemeName</key><string>Floxxy</string>
+    <key>CreationDate</key><date>$(date -u +%Y-%m-%dT%H:%M:%SZ)</date>
+    <key>ApplicationProperties</key>
+    <dict>
+        <key>ApplicationPath</key><string>Applications/Floxxy.app</string>
+        <key>Architectures</key><array><string>arm64</string><string>x86_64</string></array>
+        <key>CFBundleIdentifier</key><string>$id</string>
+        <key>CFBundleShortVersionString</key><string>$(plutil -extract CFBundleShortVersionString raw "$plist")</string>
+        <key>CFBundleVersion</key><string>$(plutil -extract CFBundleVersion raw "$plist")</string>
+        <key>SigningIdentity</key><string>$identity</string>
+        <key>Team</key><string>$team</string>
+    </dict>
+</dict>
+</plist>
+PLIST
+    # "export" keeps the package on this Mac. "upload" would send it to Apple.
+    cat > "$work/options.plist" << PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>method</key><string>app-store-connect</string>
+    <key>destination</key><string>export</string>
+    <key>teamID</key><string>$team</string>
+    <key>signingStyle</key><string>automatic</string>
+    <key>manageAppVersionAndBuildNumber</key><false/>
+</dict>
+</plist>
+PLIST
+    plutil -lint -s "$archive/Info.plist" "$work/options.plist"
+    xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$work/options.plist" \
+        -exportPath "$work/export" -allowProvisioningUpdates > "$work/export.log" 2>&1 \
+        || { tail -30 "$work/export.log" >&2; fail "Xcode could not sign it"; }
+    made=$work/export/Floxxy.pkg
+    [ -f "$made" ] || { ls "$work/export" >&2; fail "Xcode made no Floxxy.pkg"; }
 else
-    app=$checked
+    step "Packing it"
+    made=$work/Floxxy.pkg
+    productbuild --quiet --component "$checked" /Applications "$made"
 fi
 
-step "Packing it"
-if [ $kind = store ]; then
-    productbuild --quiet --sign "$installer_identity" --component "$app" /Applications "$work/Floxxy.pkg"
-else
-    productbuild --quiet --component "$app" /Applications "$work/Floxxy.pkg"
-fi
+# The program without its signature.
+bare() { cp "$1/Contents/MacOS/Floxxy" "$work/bare"; codesign --remove-signature "$work/bare"; shasum -a 256 < "$work/bare"; }
+
+# One value from the profile in the app, or nothing.
+in_profile() { plutil -extract "$1" raw -o - "$work/profile.plist" 2> /dev/null || true; }
 
 step "Checking the package and the app in it"
-pkgutil --expand-full "$work/Floxxy.pkg" "$work/opened"
+pkgutil --expand-full "$made" "$work/opened"
 packed=$(find "$work/opened" -name '*.app' -prune)
 [ "$(grep -c . <<< "$packed")" = 1 ] || fail "there is not exactly one app in the package"
 [ -z "$(find "$work/opened" -name Scripts)" ] || fail "the package would run something while it installs"
 check_app "$packed"
+[ "$(bare "$packed")" = "$(bare "$checked")" ] || fail "the program in the package is not the one that was tested"
 packed_id=$(plutil -extract CFBundleIdentifier raw "$packed/Contents/Info.plist")
 if [ $kind = store ]; then
     [ "$packed_id" = $id ] || fail "the app has the wrong ID: $packed_id"
     about=$(codesign --display --verbose=4 "$packed" 2>&1)
     grep -qx "TeamIdentifier=$team" <<< "$about" || fail "the app is not signed by team $team"
+    grep -qE "^Authority=(Apple Distribution|3rd Party Mac Developer Application): .*\($team\)$" <<< "$about" \
+        || fail "the app is not signed for the App Store"
     [ "$(entitlements "$packed")" = "$(printf '%s\n' \
         "\"com.apple.application-identifier\":\"$team.$id\"" \
         "\"com.apple.developer.team-identifier\":\"$team\"" \
         '"com.apple.security.app-sandbox":true')" ] || fail "the app has the wrong entitlements"
-    cmp -s "$profile" "$packed/Contents/embedded.provisionprofile" || fail "the profile is not in the app"
-    signature=$(pkgutil --check-signature "$work/Floxxy.pkg") || fail "the package is not signed"
+    security cms -D -i "$packed/Contents/embedded.provisionprofile" -o "$work/profile.plist" 2> /dev/null \
+        || fail "there is no profile in the app"
+    [ "$(in_profile 'Entitlements.com\.apple\.application-identifier')" = "$team.$id" ] \
+        || fail "the profile is not for $team.$id"
+    # Development profiles name the Macs they are for, Developer ID ones allow all.
+    [ -z "$(in_profile ProvisionedDevices)$(in_profile ProvisionsAllDevices)" ] \
+        || fail "the profile is not for the App Store"
+    signature=$(pkgutil --check-signature "$made") || fail "the package is not signed"
     grep -q "3rd Party Mac Developer Installer: .*($team)" <<< "$signature" || fail "the package is not signed by team $team"
 else
     [ "$packed_id" = "$check_id" ] || fail "the app has the wrong ID: $packed_id"
 fi
 version=$(plutil -extract CFBundleShortVersionString raw "$packed/Contents/Info.plist")
 number=$(plutil -extract CFBundleVersion raw "$packed/Contents/Info.plist")
-mv "$work/Floxxy.pkg" "$pkg"
+[ -z "$build" ] || [ "$number" = "$build" ] || fail "the app has build number $number"
+mv "$made" "$pkg"
 
 echo
 if [ $kind = store ]; then
     echo "FOR THE APP STORE: signed by team $team. Nothing was uploaded."
+    echo "Profile: $(in_profile Name), until $(in_profile ExpirationDate)"
 else
     echo "FOR CHECKING ONLY: signed by nobody, with an ID of its own. Don't upload it."
 fi

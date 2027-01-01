@@ -24,8 +24,10 @@ final class AppController: NSObject, NSApplicationDelegate, MenuActions {
     private var isMenuOpen = false
     private var lastHenClick = 0.0
     private var inputWatch: [Any] = []
-    /// What lately happened around the menu and the picker, for diagnostics.
-    private var menuTrace: [String] = []
+    #if !APP_STORE
+        /// What lately happened around the menu and the picker, for diagnostics.
+        private var menuTrace: [String] = []
+    #endif
     private var hotKey: HotKey?
     private var diagnosticsSignal: (any DispatchSourceSignal)?
     /// Tells macOS not to slow the app down for being in the background.
@@ -268,6 +270,10 @@ final class AppController: NSObject, NSApplicationDelegate, MenuActions {
         inputWatch = [elsewhere, here].compactMap(\.self)
     }
 
+    #if APP_STORE
+    private func trace(_ what: @autoclosure () -> String) {}
+    private func report(_ what: @autoclosure () -> String) {}
+    #else
     private func trace(_ what: String) {
         guard diagnostics != nil else { return }
         menuTrace = menuTrace.suffix(59) + [Self.clock.string(from: .now) + " " + what]
@@ -286,6 +292,7 @@ final class AppController: NSObject, NSApplicationDelegate, MenuActions {
         trace(what)
         writeDiagnostics()
     }
+    #endif
 
     @objc private func menuBarItemClicked() {
         let now = ProcessInfo.processInfo.systemUptime

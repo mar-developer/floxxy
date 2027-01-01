@@ -42,9 +42,9 @@ final class AppWindows: NSObject, NSWindowDelegate {
             PickerView(model: model, player: $0, options: options)
         }
         picker = shown
-        onNews("the picker is asked to open, as window \(shown.window.windowNumber)")
+        onNews(forDiagnostics("the picker is asked to open, as window \(shown.window.windowNumber)"))
         bringForward(shown)
-        onNews("the picker is open, \(visiblePicker == nil ? "not to be seen yet" : "and can be seen")")
+        onNews(forDiagnostics("the picker is open, \(visiblePicker == nil ? "not to be seen yet" : "and can be seen")"))
     }
 
     func showAbout(version: String, open: @escaping (URL) -> Void) {
@@ -136,8 +136,10 @@ final class AppWindows: NSObject, NSWindowDelegate {
     }
 
     var isPickerOpen: Bool { picker?.window.isVisible == true }
-    /// How often the picker came into view or went out of it.
-    private(set) var pickerChanges = 0
+    #if !APP_STORE
+        /// How often the picker came into view or went out of it.
+        private(set) var pickerChanges = 0
+    #endif
     private var pickerWasSeen = false
 
     /// macOS says that an app came to the front.
@@ -173,8 +175,10 @@ final class AppWindows: NSObject, NSWindowDelegate {
         let isSeen = visiblePicker != nil
         guard isSeen != pickerWasSeen else { return }
         pickerWasSeen = isSeen
-        pickerChanges += 1
-        onNews(isSeen ? "the picker can be seen" : "the picker can't be seen")
+        #if !APP_STORE
+            pickerChanges += 1
+        #endif
+        onNews(forDiagnostics(isSeen ? "the picker can be seen" : "the picker can't be seen"))
     }
 
     /// The window fades out first and is closed after that.
@@ -212,7 +216,7 @@ final class AppWindows: NSObject, NSWindowDelegate {
         if closing === picker {
             picker = nil
             notePicker()
-            onNews("the picker is closed")
+            onNews(forDiagnostics("the picker is closed"))
         }
         if closing === about { about = nil }
         onChange()

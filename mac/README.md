@@ -47,11 +47,15 @@ The top of the script says where the two come from. It never asks for a password
 | How it is run | What it makes |
 | --- | --- |
 | On its own | `Floxxy-store-CHECK-ONLY-do-not-upload.pkg`, signed by nobody. The app in it is called "Floxxy Store Check" and has an ID of its own. |
-| With `--app-identity`, `--installer-identity` and `--profile` | `Floxxy-App-Store.pkg`, signed for the App Store. |
+| With `--sign-with-apple-account` | `Floxxy-App-Store.pkg`, signed for the App Store by Xcode. **It uses the Apple account in Xcode's settings and may add an App ID, a profile and certificates there**, so ask the owner first. |
 
-The store copy differs from the free one in four ways: it runs in Apple's sandbox, it has no "Check for updates", it knows only `--version` and `--self-test`, and it carries what App Store Connect reads (`store/`, an asset catalog with the icon, and the keys Xcode writes into `Info.plist`).
+The store copy differs from the free one in five ways: it runs in Apple's sandbox, it has no "Check for updates", it knows only `--version` and `--self-test`, it keeps no counts or notes for diagnostics, and it carries what App Store Connect reads (`store/`, an asset catalog with the icon, and the keys Xcode writes into `Info.plist`).
 
-**Never run a sandboxed build with Floxxy's real ID.** macOS moves the settings of the free copy into the sandbox the first time such an app starts. That is right for someone who buys it, and wrong on the Mac you work on. The script tests under the check ID for that reason.
+**Never run a sandboxed build with Floxxy's real ID.** The first time such an app starts, macOS moves the free copy's settings file into the sandbox. That is meant for someone who buys it, and wrong on the Mac you work on. The script tests under the check ID for that reason.
+
+That move takes the settings file as it is at that moment. macOS writes a change into the file some seconds after it was made, even if Floxxy quits at once. Whoever changes something in the free copy and opens the store copy seconds later can find the old setting there. It has to be set again.
+
+**The SDK mark.** Both copies carry `sdk 14.0` in the program (`vtool -show-build`), although they are compiled with the newest SDK. SwiftPM doesn't tell the linker which SDK it is, and the linker then writes the oldest macOS the app runs on. macOS shows an app with that mark in its earlier style: another slider and size control, other window colours. `swift test` runs in a program of Apple's with a newer mark, so its pictures show the newer style, not the app's. The store script stops if the mark changes.
 
 To run the tests as the store copy is built:
 

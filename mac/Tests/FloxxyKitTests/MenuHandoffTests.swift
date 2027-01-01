@@ -179,7 +179,7 @@ struct MenuHandoffTests {
         desk.says(isActive: false, front: .before)
         desk.waitLong()
         #expect(desk.openings.isEmpty)
-        #expect(desk.decisions == ["no menu, because the screen went to sleep"])
+        #expect(desk.decisions == [forDiagnostics("no menu, because the screen went to sleep")])
         // Without a click there is nothing to tell.
         desk.handoff.cancel(because: "another user came")
         #expect(desk.decisions.count == 1)

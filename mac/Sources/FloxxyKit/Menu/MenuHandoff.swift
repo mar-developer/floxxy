@@ -63,8 +63,8 @@ final class MenuHandoff {
     }
 
     /// Nobody is there to see the menu.
-    func cancel(because reason: String) {
-        if isWaiting { decide("no menu, because \(reason)") }
+    func cancel(because reason: @autoclosure () -> String) {
+        if isWaiting { decide("no menu, because \(reason())") }
     }
 
     private var isDone: Bool { !parts.isActive() && parts.isOtherInFront() }
@@ -88,9 +88,19 @@ final class MenuHandoff {
         parts.open()
     }
 
-    private func decide(_ what: String) {
+    private func decide(_ what: @autoclosure () -> String) {
         click = nil
         parts.timer.cancel()
-        parts.onDecision(what)
+        parts.onDecision(forDiagnostics(what()))
     }
+}
+
+/// What happened, in words. The App Store copy has no diagnostics, so there the
+/// words are left out.
+func forDiagnostics(_ what: @autoclosure () -> String) -> String {
+    #if APP_STORE
+        ""
+    #else
+        what()
+    #endif
 }

@@ -25,7 +25,9 @@ nonisolated public struct HotKeyCombo: Equatable, Sendable {
 /// nothing else, so it needs no permission. It is still the only call that
 /// does this; watching key presses any other way needs one.
 public final class HotKey {
-    public private(set) var pressCount = 0
+    #if !APP_STORE
+        public private(set) var pressCount = 0
+    #endif
     public var isRegistered: Bool { reference != nil }
 
     private let combo: HotKeyCombo
@@ -56,7 +58,9 @@ public final class HotKey {
     }
 
     private func pressed() {
-        pressCount += 1
+        #if !APP_STORE
+            pressCount += 1
+        #endif
         action()
     }
 

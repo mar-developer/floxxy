@@ -19,8 +19,10 @@ public protocol MouseReading: AnyObject {
 /// - A global monitor never sees events sent to Floxxy itself, such as clicks
 ///   in the picker, so there is a local one as well.
 ///
-/// It only listens. It never changes, holds back or posts an event.
+/// It only listens. It never changes, holds back or posts an event. The App
+/// Store copy doesn't count them either.
 public final class Mouse: MouseReading {
+    #if !APP_STORE
     public struct Counts: Codable, Equatable, Sendable {
         public var moves = 0
         public var downs = 0
@@ -31,6 +33,7 @@ public final class Mouse: MouseReading {
 
     /// For the diagnostics file.
     public private(set) var counts = Counts()
+    #endif
     public var isListening: Bool { !monitors.isEmpty }
 
     private var collector = InputCollector()
@@ -77,10 +80,15 @@ public final class Mouse: MouseReading {
     private func received(_ event: NSEvent) {
         switch event.type {
         case .leftMouseDown, .rightMouseDown, .otherMouseDown:
-            counts.downs += 1
+            #if !APP_STORE
+                counts.downs += 1
+            #endif
             collector.buttonDown(number: event.buttonNumber)
         case .leftMouseUp, .rightMouseUp, .otherMouseUp:
-            counts.ups += 1
+            #if !APP_STORE
+                counts.ups += 1
+            #endif
+            break
         case .scrollWheel:
             let notches = InputCollector.notches(
                 delta: event.scrollingDeltaY, precise: event.hasPreciseScrollingDeltas,
@@ -88,11 +96,16 @@ public final class Mouse: MouseReading {
             // The start and end of a trackpad scroll arrive as events that
             // move nothing. A resting chicken need not wake for them.
             guard notches != 0 else { return }
-            counts.scrolls += 1
-            counts.notches += notches
+            #if !APP_STORE
+                counts.scrolls += 1
+                counts.notches += notches
+            #endif
             collector.scrolled(notches: notches)
         default:
-            counts.moves += 1
+            #if !APP_STORE
+                counts.moves += 1
+            #endif
+            break
         }
         onInput?()
     }
