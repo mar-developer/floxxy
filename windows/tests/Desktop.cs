@@ -207,34 +207,65 @@ static class Desktop {
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]
     static extern int GetPackageFullName(IntPtr process,ref int length,StringBuilder name);
 
-    static void CheckMigration() {
+    // Drive the normal menu commands, then verify what the native controls
+    // actually expose to a user. No test switches in either production app.
+    static void CheckSelection(int chicken,int sizeId,string name,bool change=false) {
         OpenTray();
-        Require(Checked(22),"Expected Large");
+        if(change) Command(sizeId);
+        Wait(()=>Checked(sizeId),"size "+sizeId);
         Command(11);
-        Wait(()=>GetDlgItem(Window("Panel"),301)!=IntPtr.Zero,"chicken picker");
-        CheckName(301,"Rusty");
-        Require(Checked(301),"Expected Rusty");
+        Wait(()=>GetDlgItem(Window("Panel"),chicken)!=IntPtr.Zero,"chicken picker");
+        CheckName(chicken,name);
+        if(change) Command(chicken);
+        Wait(()=>Checked(chicken),"selected "+name);
         Command(33);
         Wait(()=>Window("Panel")==IntPtr.Zero,"close picker");
-        Log("Confirmed Rusty and Large");
+        Log("Confirmed "+name+" and "+new[]{"Small","Medium","Large"}[sizeId-20]);
+    }
+
+    static void CheckStore(string expected) {
+        int length=512;
+        var name=new StringBuilder(length);
+        Require(GetPackageFullName(app.Handle,ref length,name)==0 && name.ToString()==expected,
+                "Missing package identity: "+name);
+        var copies=Process.GetProcessesByName("Floxxy");
+        try {
+            Require(copies.Length==1 && copies[0].Id==app.Id,"Expected exactly one Floxxy");
+        } finally {
+            foreach(var copy in copies) copy.Dispose();
+        }
+        Log("Only running copy: "+name);
     }
 
     static void StoreTest(string[] args) {
-        if(args[1]=="store-second") {
+        Move(90,640); Pump(200);
+        if(args[1]=="store-fallback") {
             exe=args[2];
             Start(false,false);
-            CheckMigration();
             Reopen(args[0]);
             Stop(false);
             return;
         }
-        Move(90,640); Pump(200);
+        if(args[1]=="store-takeover") {
+            exe=args[2];
+            Start(false,false);
+            CheckSelection(300,21,"Ruby");
+            CheckSelection(301,22,"Rusty",true);
+            using(var free=app) {
+                exe=args[0];
+                Start(false,false);
+                Require(free.HasExited && free.ExitCode==0,"Free copy did not quit normally");
+                Log("Free PID "+free.Id+" exited normally before the Store picture appeared");
+            }
+            CheckStore(args[3]);
+            CheckSelection(301,22,"Rusty");
+            Reopen(); // Store over Store keeps the original process.
+            CheckStore(args[3]);
+            Stop(false);
+            return;
+        }
         Start(false,false);
-        int length=512;
-        var name=new StringBuilder(length);
-        Require(GetPackageFullName(app.Handle,ref length,name)==0 && name.ToString()==args[3],
-                "Missing package identity: "+name);
-        Log("Running "+name);
+        CheckStore(args[3]);
         if(args[1]=="store-blocked") {
             OpenTray();
             Require(Checked(21),"Expected default Medium after import failed");
@@ -242,33 +273,39 @@ static class Desktop {
             return;
         }
         if(args[1]=="store-migrated") {
-            CheckMigration();
+            CheckSelection(301,22,"Rusty");
             Stop(false);
             return;
         }
-        if(args[1]=="store") Reopen(args[2]);
+        if(args[1]=="store-alone") {
+            CheckSelection(302,20,"Penny");
+            Stop(false);
+            return;
+        }
+        Require(args[1]=="store","Unexpected Store test mode");
+        Reopen(args[2]);
+        CheckStore(args[3]);
         OpenTray();
         CheckName(13,"Start with Windows");
         Require(!Checked(13),"Store startup unexpectedly enabled");
-        Require(Checked(args[1]=="store"?22:20),"Wrong size after migration or uninstall");
-        if(args[1]=="store") {
-            Command(20);
-            Wait(()=>Checked(20),"Store size change");
-            Command(14);
-            Wait(()=>GetDlgItem(Window("Panel"),18)!=IntPtr.Zero,"Privacy in About");
-            Pump(500);
-            CheckName(16,"floxxy.reymar.app");CheckName(18,"Privacy");
-            Require(GetDlgItem(Window("Panel"),17)==IntPtr.Zero,"Store has an update link");
-            CheckCaption("store-about");
-            Command(33); Wait(()=>Window("Panel")==IntPtr.Zero,"close About");
-            OpenTray();
-            Command(13); Wait(()=>Checked(13),"enable StartupTask");
-            Stop(false);
-            Start(false,false);
-            OpenTray(); Require(Checked(13),"StartupTask did not stay enabled");
-            Command(13); Wait(()=>!Checked(13),"disable StartupTask");
-            Log("StartupTask off by default, enabled across restart, then disabled");
-        }
+        Require(Checked(22),"Wrong size after migration");
+        Command(302);
+        Command(20);
+        Wait(()=>Checked(20),"Store size change");
+        Command(14);
+        Wait(()=>GetDlgItem(Window("Panel"),18)!=IntPtr.Zero,"Privacy in About");
+        Pump(500);
+        CheckName(16,"floxxy.reymar.app");CheckName(18,"Privacy");
+        Require(GetDlgItem(Window("Panel"),17)==IntPtr.Zero,"Store has an update link");
+        CheckCaption("store-about");
+        Command(33); Wait(()=>Window("Panel")==IntPtr.Zero,"close About");
+        OpenTray();
+        Command(13); Wait(()=>Checked(13),"enable StartupTask");
+        Stop(false);
+        Start(false,false);
+        OpenTray(); Require(Checked(13),"StartupTask did not stay enabled");
+        Command(13); Wait(()=>!Checked(13),"disable StartupTask");
+        Log("StartupTask off by default, enabled across restart, then disabled");
         Stop(false);
     }
 

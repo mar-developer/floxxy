@@ -21,8 +21,8 @@ function Invoke-Program($file, $arguments, $expected = 0) {
     if ($process.ExitCode -ne $expected) { throw "$file $arguments exited with $($process.ExitCode)" }
 }
 
-function Install-Free {
-    Invoke-Program $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=startup'
+function Install-Free($installer = $setup) {
+    Invoke-Program $installer '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=startup'
     $null = New-Item (Split-Path $prefs) -ItemType Directory -Force
     Set-Content $prefs "chicken=1`nsize=large`nvolume=25`nstartup=true" -Encoding Ascii
 }
@@ -124,15 +124,44 @@ try {
     $app = Install-Store 'store'
     $exe = Join-Path $app.InstallLocation 'Floxxy.exe'
 
-    # The Store app's first launch must yield to the free app. Delete the
-    # source before the Store app gets another chance to read it.
-    & .\target\Desktop.exe $exe store-second $free $app.PackageFullName
-    if ($LASTEXITCODE) { throw 'Store did not yield to the running free copy' }
+    # A first launch with the installed free app closed must still import.
+    & .\target\Desktop.exe $exe store-migrated $free $app.PackageFullName
+    if ($LASTEXITCODE) { throw 'Failed first launch with the free app closed' }
     Assert-Free
     Remove-Free
-    & .\target\Desktop.exe $exe store-migrated $free $app.PackageFullName
-    if ($LASTEXITCODE) { throw 'Lost selection when switching from a running free copy' }
-    Write-Host 'PASS Rusty and Large imported on the yielding launch, before free uninstall'
+    Remove-Store
+
+    foreach ($source in '.', 'target\previous', 'target\released') {
+        Write-Host "Testing takeover from $source"
+        Install-Free (Join-Path $source $setup)
+        $built = Join-Path $source 'target\pc\Floxxy.exe'
+        if ((Get-FileHash $free).Hash -ne (Get-FileHash $built).Hash) { throw 'Wrong installed free build' }
+        Set-Content $prefs @('chicken=0','size=medium','volume=25','startup=true') -Encoding Ascii
+        $app = Install-Store 'store'
+        $exe = Join-Path $app.InstallLocation 'Floxxy.exe'
+        $storeFile = Join-Path $env:LOCALAPPDATA "Packages\$($app.PackageFamilyName)\LocalState\settings.txt"
+        if (Test-Path $storeFile) { throw 'Stale Store profile before takeover' }
+        if ($source -eq '.') {
+            # A matching host and mutex but unrecognised executable must
+            # reopen its picker without being closed or sealing the import.
+            Copy-Item $free target\pc\Other.exe
+            & .\target\Desktop.exe $exe store-fallback "$PWD\target\pc\Other.exe" $app.PackageFullName
+            if ($LASTEXITCODE -or (Test-Path $storeFile)) { throw 'Fallback closed the host or imported too soon' }
+        }
+        & .\target\Desktop.exe $exe store-takeover $free $app.PackageFullName
+        if ($LASTEXITCODE) { throw "Takeover failed for $source" }
+        $choices = Get-Content $prefs
+        if ($choices -notcontains 'chicken=1' -or $choices -notcontains 'size=large') {
+            throw 'Wrong free settings after normal quit'
+        }
+        $saved = (Get-FileHash $prefs).Hash
+        Assert-Free
+        Remove-Free
+        & .\target\Desktop.exe $exe store-migrated $free $app.PackageFullName
+        if ($LASTEXITCODE) { throw "Lost imported choices after uninstalling $source" }
+        Write-Host "PASS takeover and Rusty and Large after uninstalling $source"
+        if ($source -ne 'target\released') { Remove-Store }
+    }
     Invoke-Program $exe '--self-test' 1
     Invoke-Program $exe '--test-output test' 1
 
@@ -141,7 +170,7 @@ try {
     & .\target\Desktop.exe $exe store $free $app.PackageFullName
     if ($LASTEXITCODE) { throw 'Store desktop test failed' }
     Assert-Free
-    Write-Host 'PASS both mutex orders, imported settings and intact free Run key'
+    Write-Host 'PASS free launch yielded to Store, intact free settings and Run key'
     Remove-Free
     & .\target\Desktop.exe $exe store-alone $free $app.PackageFullName
     if ($LASTEXITCODE) { throw 'Store failed after free uninstall' }

@@ -299,20 +299,25 @@ pub fn run() -> Result<()> {
         let mutex = CreateMutexW(null(), 0, w!("Local\\Floxxy.Desktop"));
         let exists = GetLastError() == ERROR_ALREADY_EXISTS;
         check((!mutex.is_null()) as i32, "CreateMutexW")?;
-        // Retain the handle for the process lifetime. Windows closes it even on a forced exit.
+        // Retain the handle even during a handover, so a third launch
+        // cannot create a fresh mutex between the two running copies.
+        #[cfg(feature = "store")]
+        let exists = if exists && !test && output.is_none() {
+            use windows::Win32::System::WinRT::*;
+            let initialized = RoInitialize(RO_INIT_SINGLETHREADED).is_ok();
+            let manual = startup::manual_launch();
+            if initialized {
+                RoUninitialize();
+            }
+            if !manual {
+                return Ok(());
+            }
+            !startup::take_over_free(mutex)
+        } else {
+            exists
+        };
         if exists {
             if !test {
-                #[cfg(feature = "store")]
-                {
-                    // The running copy may be the free one. Import before it
-                    // can be uninstalled, even though this process will exit.
-                    use windows::Win32::System::WinRT::*;
-                    let _ = RoInitialize(RO_INIT_SINGLETHREADED);
-                    let _ = startup::store_settings();
-                    if !startup::should_reopen() {
-                        return Ok(());
-                    }
-                }
                 let h = FindWindowW(w!("Floxxy.Host"), w!("Floxxy"));
                 if !h.is_null() {
                     let mut pid = 0;

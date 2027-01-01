@@ -17,16 +17,80 @@ pub(super) fn store_settings() -> Result<PathBuf> {
     Ok(file)
 }
 
-pub(super) fn should_reopen() -> bool {
+pub(super) fn manual_launch() -> bool {
     // Direct executable launches may have no activation information.
     let kind = AppInstance::GetActivatedEventArgs()
         .and_then(|args| args.Kind())
         .ok();
-    reopen_for(kind)
+    is_manual(kind)
 }
 
-fn reopen_for(kind: Option<ActivationKind>) -> bool {
+fn is_manual(kind: Option<ActivationKind>) -> bool {
     kind != Some(ActivationKind::StartupTask)
+}
+
+// Only an explicit "no package" from Windows identifies a free host.
+// A packaged copy or any uncertainty takes the ordinary reopen path.
+pub(super) fn take_over_free(mutex: HANDLE) -> bool {
+    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+    use windows_sys::Win32::Storage::Packaging::Appx::GetPackageFullName;
+
+    unsafe {
+        let host = FindWindowW(w!("Floxxy.Host"), w!("Floxxy"));
+        let mut pid = 0;
+        if host.is_null() || GetWindowThreadProcessId(host, &mut pid) == 0 || pid == 0 {
+            return false;
+        }
+        let handle = OpenProcess(
+            PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE,
+            0,
+            pid,
+        );
+        if handle.is_null() {
+            return false;
+        }
+        // Keep the process object alive while checking and waiting for this PID.
+        let process = OwnedHandle::from_raw_handle(handle);
+        let mut length = 0;
+        if GetPackageFullName(handle, &mut length, null_mut()) != APPMODEL_ERROR_NO_PACKAGE {
+            return false;
+        }
+        let mut path = vec![0u16; 32768];
+        length = path.len() as u32;
+        if QueryFullProcessImageNameW(handle, 0, path.as_mut_ptr(), &mut length) == 0 {
+            return false;
+        }
+        let image = String::from_utf16_lossy(&path[..length as usize]);
+        let file = image.rsplit('\\').next().unwrap_or_default();
+        if !file.eq_ignore_ascii_case("Floxxy.exe")
+            && !file.eq_ignore_ascii_case("floxxy-windows.exe")
+        {
+            return false;
+        }
+
+        // Free builds keep the mutex open but never own it. Take ownership
+        // without waiting so two simultaneous Store launches can't both win.
+        if !matches!(
+            WaitForSingleObject(mutex, 0),
+            WAIT_OBJECT_0 | WAIT_ABANDONED
+        ) {
+            return false;
+        }
+        let mut owner = 0;
+        GetWindowThreadProcessId(host, &mut owner);
+        let exited = owner == pid && request_quit(host, process.as_raw_handle());
+        ReleaseMutex(mutex);
+        exited
+    }
+}
+
+fn request_quit(host: HWND, process: HANDLE) -> bool {
+    // Let the host flush any pending settings and release the hotkey.
+    // Only a signalled process handle proves it is safe to take over.
+    unsafe {
+        PostMessageW(host, WM_CLOSE, 0, 0) != 0
+            && WaitForSingleObject(process, 2000) == WAIT_OBJECT_0
+    }
 }
 
 fn task() -> windows::core::Result<StartupTask> {
@@ -70,10 +134,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_host_that_does_not_quit_prevents_takeover() {
+        // This thread owns a hidden test window and deliberately doesn't
+        // dispatch WM_CLOSE while the Store code waits on its process.
+        let host = Window::new(w!("STATIC"), "Test", WS_POPUP, 0, 0, 0).unwrap();
+        let start = Instant::now();
+        unsafe {
+            assert!(!request_quit(host.0, GetCurrentProcess()));
+            let mut msg = MSG::default();
+            assert_ne!(
+                PeekMessageW(&mut msg, host.0, WM_CLOSE, WM_CLOSE, PM_REMOVE),
+                0
+            );
+        }
+        assert!(start.elapsed() >= Duration::from_millis(1900));
+    }
+
+    #[test]
     fn only_sign_in_is_silent() {
-        assert!(!reopen_for(Some(ActivationKind::StartupTask)));
-        assert!(reopen_for(Some(ActivationKind::Launch)));
-        assert!(reopen_for(None));
+        assert!(!is_manual(Some(ActivationKind::StartupTask)));
+        assert!(is_manual(Some(ActivationKind::Launch)));
+        assert!(is_manual(None));
     }
 
     #[test]

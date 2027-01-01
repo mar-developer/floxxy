@@ -184,6 +184,40 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" windows\Floxxy.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /out:target\Desktop.exe /reference:System.Windows.Forms.dll /reference:Accessibility.dll /reference:System.Drawing.dll windows\tests\Desktop.cs
+      # The installer upgrade fixture predates the public v0.1.0 tag.
+      # Exercise both implementations of the free app's host window.
+      - name: Check out the free upgrade fixture for takeover tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 67e38d7e14972b95abba01101df7f8bd107c25f8
+          path: target/previous
+      - name: Check out the released v0.1.0 for takeover tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 9b751cd804e1e49b98c3dcc45baa22b4f94ae5a6
+          path: target/released
+      - name: Build both historical free installers in isolation
+        run: |
+          foreach ($source in 'target/previous', 'target/released') {
+            Push-Location $source
+            try {
+              cargo build --release --locked -p floxxy-windows
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              New-Item -ItemType Directory -Path target/pc
+              Copy-Item target/x86_64-pc-windows-msvc/release/floxxy-windows.exe target/pc/Floxxy.exe
+              Copy-Item sounds/*.wav target/pc/
+              if (Test-Path windows/notices.py) {
+                python windows/notices.py
+                if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              }
+              $version = (Get-Item target/pc/Floxxy.exe).VersionInfo.ProductVersion
+              if ($version -ne '0.1.0') { throw "Unexpected previous version $version" }
+              & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" windows\Floxxy.iss
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            } finally { Pop-Location }
+          }
       - name: Sign temporary copies, install, test both apps, certify and uninstall
         shell: powershell
         env:
