@@ -49,7 +49,7 @@ The top of the script says where the two come from. It never asks for a password
 | On its own | `Floxxy-store-CHECK-ONLY-do-not-upload.pkg`, signed by nobody. The app in it is called "Floxxy Store Check" and has an ID of its own. |
 | With `--sign-with-apple-account` | `Floxxy-App-Store.pkg`, signed for the App Store by Xcode. **It uses the Apple account in Xcode's settings and may add an App ID, a profile and certificates there**, so ask the owner first. |
 
-The store copy differs from the free one in five ways: it runs in Apple's sandbox, it has no "Check for updates", it knows only `--version` and `--self-test`, it keeps no counts or notes for diagnostics, and it carries what App Store Connect reads (`store/`, an asset catalog with the icon, and the keys Xcode writes into `Info.plist`).
+The store copy differs from the free one in five ways: it runs in Apple's sandbox, it has no "Check for updates", it knows only `--version` and `--self-test`, it doesn't count mouse events or shortcut presses or keep a trace of the menu, and it carries what App Store Connect reads (`store/`, an asset catalog with the icon, and the keys Xcode writes into `Info.plist`).
 
 **Never run a sandboxed build with Floxxy's real ID.** The first time such an app starts, macOS moves the free copy's settings file into the sandbox. That is meant for someone who buys it, and wrong on the Mac you work on. The script tests under the check ID for that reason.
 

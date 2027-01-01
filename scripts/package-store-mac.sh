@@ -149,6 +149,21 @@ for option in --diagnostics --owner-lock --measure; do
     grep -q "does not know “${option}”" <<< "$answer" || fail "it still knows $option"
 done
 
+# The SHA-256 of an app's program without its signature. Every call works on a copy
+# of its own, and it fails if any step does.
+bare() {
+    local copy
+    copy=$(mktemp "$work/bare.XXXXXX") \
+        && cp "$1/Contents/MacOS/Floxxy" "$copy" \
+        && codesign --remove-signature "$copy" \
+        && shasum -a 256 < "$copy"
+}
+
+# What was tested, noted now. The package is compared with this at the end.
+tested=$(bare "$checked") || fail "the tested program could not be read"
+version=$(plutil -extract CFBundleShortVersionString raw "$checked/Contents/Info.plist")
+number=${build:-$(plutil -extract CFBundleVersion raw "$checked/Contents/Info.plist")}
+
 if [ $kind = store ]; then
     step "Signing it for the App Store, with the Apple account in Xcode"
     archive=$work/Floxxy.xcarchive
@@ -214,9 +229,6 @@ else
     productbuild --quiet --component "$checked" /Applications "$made"
 fi
 
-# The program without its signature.
-bare() { cp "$1/Contents/MacOS/Floxxy" "$work/bare"; codesign --remove-signature "$work/bare"; shasum -a 256 < "$work/bare"; }
-
 # One value from the profile in the app, or nothing.
 in_profile() { plutil -extract "$1" raw -o - "$work/profile.plist" 2> /dev/null || true; }
 
@@ -226,7 +238,8 @@ packed=$(find "$work/opened" -name '*.app' -prune)
 [ "$(grep -c . <<< "$packed")" = 1 ] || fail "there is not exactly one app in the package"
 [ -z "$(find "$work/opened" -name Scripts)" ] || fail "the package would run something while it installs"
 check_app "$packed"
-[ "$(bare "$packed")" = "$(bare "$checked")" ] || fail "the program in the package is not the one that was tested"
+packed_program=$(bare "$packed") || fail "the program in the package could not be read"
+[ "$packed_program" = "$tested" ] || fail "the program in the package is not the one that was tested"
 packed_id=$(plutil -extract CFBundleIdentifier raw "$packed/Contents/Info.plist")
 if [ $kind = store ]; then
     [ "$packed_id" = $id ] || fail "the app has the wrong ID: $packed_id"
@@ -250,9 +263,10 @@ if [ $kind = store ]; then
 else
     [ "$packed_id" = "$check_id" ] || fail "the app has the wrong ID: $packed_id"
 fi
-version=$(plutil -extract CFBundleShortVersionString raw "$packed/Contents/Info.plist")
-number=$(plutil -extract CFBundleVersion raw "$packed/Contents/Info.plist")
-[ "$number" = "${build:-$version}" ] || fail "the app has the wrong build number: $number"
+packed_version=$(plutil -extract CFBundleShortVersionString raw "$packed/Contents/Info.plist")
+packed_number=$(plutil -extract CFBundleVersion raw "$packed/Contents/Info.plist")
+[ "$packed_version" = "$version" ] || fail "the app has the wrong version: $packed_version instead of $version"
+[ "$packed_number" = "$number" ] || fail "the app has the wrong build number: $packed_number instead of $number"
 mv "$made" "$pkg"
 
 echo
