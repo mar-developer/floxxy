@@ -87,16 +87,15 @@ pub(super) fn take_over_free(mutex: HANDLE) -> bool {
 fn request_quit(host: HWND, process: HANDLE) -> bool {
     // A posted close would still be waiting when a stalled app recovered,
     // ahead of the fallback picker request. Cancel an undelivered close.
-    const TIMEOUT_MS: u32 = 2000;
-    let start = Instant::now();
+    const DELIVERY_MS: u32 = 2_000;
+    const EXIT_MS: u32 = 10_000;
     unsafe {
-        if SendMessageTimeoutW(host, WM_CLOSE, 0, 0, SMTO_BLOCK, TIMEOUT_MS, null_mut()) == 0 {
+        if SendMessageTimeoutW(host, WM_CLOSE, 0, 0, SMTO_BLOCK, DELIVERY_MS, null_mut()) == 0 {
             return false;
         }
-        // An acknowledgement alone doesn't mean the app has flushed its
-        // settings and released the hotkey. Wait out the remaining budget.
-        let remaining = TIMEOUT_MS.saturating_sub(start.elapsed().as_millis() as u32);
-        WaitForSingleObject(process, remaining) == WAIT_OBJECT_0
+        // Once the host accepts Quit, give it a separate window to save
+        // settings and release the hotkey, even if delivery was slow.
+        WaitForSingleObject(process, EXIT_MS) == WAIT_OBJECT_0
     }
 }
 

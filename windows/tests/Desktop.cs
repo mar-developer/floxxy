@@ -239,6 +239,20 @@ static class Desktop {
 
     static void StoreTest(string[] args) {
         Move(90,640); Pump(200);
+        if(args[1]=="store-slow-exit") {
+            using(var host=Process.Start(new ProcessStartInfo(args[2]){UseShellExecute=false})) {
+                app=host;
+                Wait(()=>Window("Host")!=IntPtr.Zero,"slow free host");
+                var timer=Stopwatch.StartNew();
+                Start(false,false);
+                Require(host.HasExited && host.ExitCode==0 && timer.ElapsedMilliseconds>=2900,
+                        "Store did not wait for the slow host");
+                Log("Store picture appeared after the three-second quit in "+timer.ElapsedMilliseconds+" ms");
+            }
+            CheckStore(args[3]);
+            Stop(false);
+            return;
+        }
         if(args[1]=="store-fallback") {
             exe=args[2];
             Start(false,false);

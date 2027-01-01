@@ -127,6 +127,12 @@ try {
     # A first launch with the installed free app closed must still import.
     & .\target\Desktop.exe $exe store-migrated $free $app.PackageFullName
     if ($LASTEXITCODE) { throw 'Failed first launch with the free app closed' }
+    # The host accepts WM_CLOSE immediately but takes three seconds to exit.
+    $slow = "$PWD\target\Floxxy.exe"
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 "/out:$slow" /reference:System.Windows.Forms.dll windows\tests\SlowExit.cs
+    if ($LASTEXITCODE) { throw 'Failed to compile the slow host' }
+    & .\target\Desktop.exe $exe store-slow-exit $slow $app.PackageFullName
+    if ($LASTEXITCODE) { throw 'Store failed to take over after a slow exit' }
     Assert-Free
     Remove-Free
     Remove-Store
