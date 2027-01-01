@@ -2,7 +2,11 @@ import SwiftUI
 
 enum Links {
     static let page = URL(string: "https://floxxy.reymar.app")!
-    static let releases = URL(string: "https://github.com/mar-developer/floxxy/releases")!
+    static let privacy = URL(string: "https://floxxy.reymar.app/privacy")!
+    // The App Store updates its own copy, and the releases are the free one.
+    #if !APP_STORE
+        static let releases = URL(string: "https://github.com/mar-developer/floxxy/releases")!
+    #endif
 }
 
 struct AboutView: View {
@@ -31,7 +35,10 @@ struct AboutView: View {
             Text("Made by reymar.app").padding(.top, 12).padding(.bottom, 16)
             VStack(spacing: 8) {
                 Button("floxxy.reymar.app") { open(Links.page) }
-                Button("Check for updates") { open(Links.releases) }
+                #if !APP_STORE
+                    Button("Check for updates") { open(Links.releases) }
+                #endif
+                Button("Privacy") { open(Links.privacy) }
             }
             .buttonStyle(SheetButtonStyle(options: options))
         }

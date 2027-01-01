@@ -279,14 +279,23 @@ struct AppTests {
     }
 
     @Test func `an argument nobody knows keeps the app from starting`() {
-        for known in [
-            [], ["--version"], ["--self-test"], ["--measure"], ["--diagnostics", "--help"],
-            ["--diagnostics", "a", "--owner-lock", "b"],
-        ] {
+        for known in [[], ["--version"], ["--self-test"]] {
             #expect(FloxxyApp.firstUnknown(in: known) == nil)
         }
+        let forTests = [
+            ["--measure"], ["--diagnostics", "--help"], ["--diagnostics", "a", "--owner-lock", "b"],
+        ]
+        for known in forTests {
+            #if APP_STORE
+                #expect(FloxxyApp.firstUnknown(in: known) == known[0])
+            #else
+                #expect(FloxxyApp.firstUnknown(in: known) == nil)
+            #endif
+        }
         #expect(FloxxyApp.firstUnknown(in: ["--help"]) == "--help")
-        #expect(FloxxyApp.firstUnknown(in: ["--diagnostics", "a", "b"]) == "b")
+        #if !APP_STORE
+            #expect(FloxxyApp.firstUnknown(in: ["--diagnostics", "a", "b"]) == "b")
+        #endif
         #expect(FloxxyApp.firstUnknown(in: ["--self-test", "-h"]) == "-h")
     }
 

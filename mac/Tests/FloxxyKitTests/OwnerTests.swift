@@ -1,3 +1,4 @@
+#if !APP_STORE
 import Foundation
 import Testing
 
@@ -26,3 +27,4 @@ struct OwnerTests {
         #expect(!Owner.follow(lock: path) {})
     }
 }
+#endif

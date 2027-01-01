@@ -1,3 +1,4 @@
+#if !APP_STORE
 import AppKit
 
 /// Times the real core and the app's own code around it, with nothing on
@@ -192,3 +193,4 @@ enum Measure {
         return String(format: "%.1f", loads[0])
     }
 }
+#endif

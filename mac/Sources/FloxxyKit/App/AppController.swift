@@ -397,6 +397,10 @@ final class AppController: NSObject, NSApplicationDelegate, MenuActions {
 
     // MARK: Diagnostics
 
+    #if APP_STORE
+    private func startDiagnostics() {}
+    private func writeDiagnostics() {}
+    #else
     /// With `--diagnostics <file>`, `kill -USR1` makes the app write down what
     /// it is doing. Without the option nothing is ever written.
     private func startDiagnostics() {
@@ -442,8 +446,10 @@ final class AppController: NSObject, NSApplicationDelegate, MenuActions {
             NSLog("The diagnostics could not be written: %@", "\(error)")
         }
     }
+    #endif
 }
 
+#if !APP_STORE
 struct Diagnostics: Codable {
     var pid: pid_t
     var isHen: Bool
@@ -493,3 +499,4 @@ struct Diagnostics: Codable {
     /// Missing while macOS has not placed it yet, as in the first report.
     var menuBarItem: [Float]?
 }
+#endif

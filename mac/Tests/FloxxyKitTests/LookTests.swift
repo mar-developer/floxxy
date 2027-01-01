@@ -35,7 +35,7 @@ struct LookTests {
             pickerWindow, as: "picker-\(ending)", dark: theme == "dark", contrast: contrast)
 
         let one = PreviewPlayer(core: core, points: AboutView.previewPoints, options: options)
-        let about = AboutView(version: "0.1.0", model: model(), player: one, options: options) { _ in }
+        let about = AboutView(version: "1.0.0", model: model(), player: one, options: options) { _ in }
         let aboutWindow = GlassWindow(title: "About Floxxy", content: about, options: options)
         aboutWindow.contentView?.layoutSubtreeIfNeeded()
         while !one.isComplete { try await Task.sleep(for: .milliseconds(20)) }

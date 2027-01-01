@@ -40,6 +40,25 @@ The second one tells you what to do, one step at a time, and writes `build/live/
 
 The top of the script says where the two come from. It never asks for a password, and it does not publish anything.
 
+## Package for the Mac App Store
+
+`../scripts/package-store-mac.sh` builds the same app with the `APP_STORE` switch and puts it in a `.pkg`. It uploads nothing. The result is in `build/package`.
+
+| How it is run | What it makes |
+| --- | --- |
+| On its own | `Floxxy-store-CHECK-ONLY-do-not-upload.pkg`, signed by nobody. The app in it is called "Floxxy Store Check" and has an ID of its own. |
+| With `--app-identity`, `--installer-identity` and `--profile` | `Floxxy-App-Store.pkg`, signed for the App Store. |
+
+The store copy differs from the free one in four ways: it runs in Apple's sandbox, it has no "Check for updates", it knows only `--version` and `--self-test`, and it carries what App Store Connect reads (`store/`, an asset catalog with the icon, and the keys Xcode writes into `Info.plist`).
+
+**Never run a sandboxed build with Floxxy's real ID.** macOS moves the settings of the free copy into the sandbox the first time such an app starts. That is right for someone who buys it, and wrong on the Mac you work on. The script tests under the check ID for that reason.
+
+To run the tests as the store copy is built:
+
+```sh
+swift test --scratch-path build/store/tests -Xswiftc -DAPP_STORE
+```
+
 ## Sounds and icons
 
 The clips stay in the root's `sounds/` folder and the icons in `art/icon/`. The build script copies them into the app. A clip that is missing is skipped.

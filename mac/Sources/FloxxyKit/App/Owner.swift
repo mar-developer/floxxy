@@ -1,3 +1,4 @@
+#if !APP_STORE
 import Foundation
 
 /// For a launch that must not outlive whoever asked for it, as when the app is
@@ -22,3 +23,4 @@ enum Owner {
         return true
     }
 }
+#endif
