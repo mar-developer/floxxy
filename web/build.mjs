@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { renderShare, writeShare } from './share.mjs';
 import { page } from './page.mjs';
+import { privacy } from './privacy.mjs';
 import { localDownloads } from './downloads.mjs';
 import { farmPieces } from './art.mjs';
 
@@ -105,6 +106,8 @@ function sleeper(density) {
 save(out + '/asleep.webp', sleeper(3));
 if (process.env.FLOXXY_SHARE_CHROME) renderShare(still, process.env.FLOXXY_SHARE_CHROME);
 writeShare(out);
+// GitHub Pages serves this at /privacy, the address the app and both stores use.
+save(out + '/privacy.html', privacy());
 
 function data(mime, bytes) {
   return 'data:' + mime + ';base64,' + bytes.toString('base64');

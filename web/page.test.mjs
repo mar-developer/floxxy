@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { localDownloads } from './downloads.mjs';
 import test from 'node:test';
 import { page } from './page.mjs';
+import { privacy } from './privacy.mjs';
 import { farmPieces } from './art.mjs';
 import { writeShare } from './share.mjs';
 
@@ -330,4 +331,12 @@ test('the offline monitor carries the hidden track and its word timings inline',
   assert.match(html, /<track kind="metadata"[^>]+data-src="data:text\/vtt;base64,V0VCVlRU"/);
   assert.ok(html.includes('id="word-times">' + JSON.stringify(words) + '</script>'));
   assert.doesNotMatch(html, /data-words|demo\.vtt|demo\.words\.json/);
+});
+
+test('the privacy page is built at the address the app links to, and runs nothing', () => {
+  assert.match(readFileSync('web/build.mjs', 'utf8'), /save\(out \+ '\/privacy\.html', privacy\(\)\)/);
+  const html = privacy();
+  assert.doesNotMatch(html, /<script|\/Users\//);
+  assert.match(html, /collects nothing/);
+  assert.match(html, /href="mailto:[^"@]+@reymar\.app"/);
 });
