@@ -207,15 +207,26 @@ static class Desktop {
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]
     static extern int GetPackageFullName(IntPtr process,ref int length,StringBuilder name);
 
-    // Exercise both installation orders against the production binaries.
+    static void CheckMigration() {
+        OpenTray();
+        Require(Checked(22),"Expected Large");
+        Command(11);
+        Wait(()=>GetDlgItem(Window("Panel"),301)!=IntPtr.Zero,"chicken picker");
+        CheckName(301,"Rusty");
+        Require(Checked(301),"Expected Rusty");
+        Command(33);
+        Wait(()=>Window("Panel")==IntPtr.Zero,"close picker");
+        Log("Confirmed Rusty and Large");
+    }
+
     static void StoreTest(string[] args) {
-        string store=exe;
-        if(args[1]=="store") {
+        if(args[1]=="store-second") {
             exe=args[2];
             Start(false,false);
-            Reopen(store);
+            CheckMigration();
+            Reopen(args[0]);
             Stop(false);
-            exe=store;
+            return;
         }
         Move(90,640); Pump(200);
         Start(false,false);
@@ -224,6 +235,17 @@ static class Desktop {
         Require(GetPackageFullName(app.Handle,ref length,name)==0 && name.ToString()==args[3],
                 "Missing package identity: "+name);
         Log("Running "+name);
+        if(args[1]=="store-blocked") {
+            OpenTray();
+            Require(Checked(21),"Expected default Medium after import failed");
+            Stop(false);
+            return;
+        }
+        if(args[1]=="store-migrated") {
+            CheckMigration();
+            Stop(false);
+            return;
+        }
         if(args[1]=="store") Reopen(args[2]);
         OpenTray();
         CheckName(13,"Start with Windows");
@@ -708,7 +730,7 @@ static class Desktop {
                 }
             };
             target.Show(); target.Activate(); Pump(400);
-            if (args[1]=="store" || args[1]=="store-alone") StoreTest(args);
+            if (args[1]=="store" || args[1].StartsWith("store-",StringComparison.Ordinal)) StoreTest(args);
             else if (args[1]=="screen") ScreenTest(); else if(args[1]=="kill") KillTest(); else if(args[1]=="cost") ProfileCost(); else if(args[1]=="turns") ProfileTurns(); else ThemeTest(args[1]);
             Log("PASS "+args[1]);
             return 0;

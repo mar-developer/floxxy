@@ -302,6 +302,17 @@ pub fn run() -> Result<()> {
         // Retain the handle for the process lifetime. Windows closes it even on a forced exit.
         if exists {
             if !test {
+                #[cfg(feature = "store")]
+                {
+                    // The running copy may be the free one. Import before it
+                    // can be uninstalled, even though this process will exit.
+                    use windows::Win32::System::WinRT::*;
+                    let _ = RoInitialize(RO_INIT_SINGLETHREADED);
+                    let _ = startup::store_settings();
+                    if !startup::should_reopen() {
+                        return Ok(());
+                    }
+                }
                 let h = FindWindowW(w!("Floxxy.Host"), w!("Floxxy"));
                 if !h.is_null() {
                     let mut pid = 0;

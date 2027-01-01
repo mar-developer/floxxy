@@ -5,7 +5,7 @@ pub struct App {
     host: HWND,
     hotkey: bool,
     settings: Settings,
-    file: PathBuf,
+    file: Option<PathBuf>,
     output: Option<PathBuf>,
     engine: Engine,
     screens: Vec<Screen>,
@@ -31,15 +31,15 @@ pub struct App {
 impl App {
     pub fn new(host: HWND, hotkey: bool, output: Option<PathBuf>, test: bool) -> Result<Self> {
         let file = if test {
-            env::temp_dir().join(format!("floxxy-self-{}.txt", std::process::id()))
+            Some(env::temp_dir().join(format!("floxxy-self-{}.txt", std::process::id())))
         } else {
             #[cfg(feature = "store")]
-            let path = startup::store_settings()?;
+            let path = startup::store_settings().ok();
             #[cfg(not(feature = "store"))]
-            let path = settings_file()?;
+            let path = Some(settings_file()?);
             path
         };
-        let mut settings = Settings::load(&file);
+        let mut settings = file.as_deref().map(Settings::load).unwrap_or_default();
         // Windows owns the startup choice, even when importing older settings.
         settings.startup = startup_enabled();
         let mut engine = Engine::new(Config {
@@ -89,6 +89,17 @@ impl App {
             hold: false,
         })
     }
+    fn settings_path(&self) -> Result<&Path> {
+        self.file
+            .as_deref()
+            .ok_or_else(|| "The settings folder is unavailable.".into())
+    }
+
+    fn save_settings(&self) -> Result<()> {
+        self.settings.save(self.settings_path()?)?;
+        Ok(())
+    }
+
     pub fn self_test(&mut self) -> Result<()> {
         if self.screens.is_empty() {
             return Err("No monitors enumerated.".into());
@@ -98,9 +109,10 @@ impl App {
         }
 
         display::check_stack()?;
-        self.settings.save(&self.file)?;
-        let restored = Settings::load(&self.file);
-        fs::remove_file(&self.file)?;
+        let file = self.settings_path()?;
+        self.settings.save(file)?;
+        let restored = Settings::load(file);
+        fs::remove_file(file)?;
         if restored != self.settings {
             return Err("Settings did not round-trip.".into());
         }
@@ -284,12 +296,12 @@ impl App {
         }
         if id != PAUSE {
             self.save_volume = None;
-            if let Err(e) = s.save(&self.file) {
+            if let Err(e) = self.save_settings() {
                 notify_error(&format!("Couldn’t save your settings. {e}"));
             }
         }
         // Batch commands and raw packets into one step at the next refresh.
-        if s.paused {
+        if self.settings.paused {
             self.overlays.clear();
             self.events = Events::default();
             self.animate = false;
@@ -575,7 +587,7 @@ impl App {
             }
         }
         if self.save_volume.take().is_some()
-            && let Err(e) = self.settings.save(&self.file)
+            && let Err(e) = self.save_settings()
         {
             report_error(&format!("Couldn’t save your settings. {e}"));
         }

@@ -159,9 +159,6 @@ jobs:
           rustup toolchain install --no-self-update
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           rustup component add rustfmt clippy
-      - name: Link the runtime statically and remap build paths
-        run: |
-          "RUSTFLAGS=-C target-feature=+crt-static --remap-path-prefix=$env:USERPROFILE=/build --remap-path-prefix=$env:GITHUB_WORKSPACE=/src" >> $env:GITHUB_ENV
       - name: Build the unsigned x64 MSIX
         run: .\windows\store\Build.ps1 -PackageName $env:PACKAGE_NAME -Publisher $env:PUBLISHER -PublisherDisplayName $env:PUBLISHER_DISPLAY_NAME
       - name: Save the unsigned Store package
@@ -173,6 +170,9 @@ jobs:
           if-no-files-found: error
       - name: Build a separate MSIX for the installed self-test
         run: .\windows\store\Build.ps1 -PackageName $env:PACKAGE_NAME -Publisher $env:PUBLISHER -PublisherDisplayName $env:PUBLISHER_DISPLAY_NAME -Instrumented
+      - name: Set the free installer build flags for coexistence tests
+        run: |
+          "RUSTFLAGS=-C target-feature=+crt-static --remap-path-prefix=$env:USERPROFILE=/build --remap-path-prefix=$env:GITHUB_WORKSPACE=/src" >> $env:GITHUB_ENV
       - name: Build the free installer and desktop driver for coexistence tests
         run: |
           cargo build --release --locked -p floxxy-windows
@@ -184,7 +184,7 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" windows\Floxxy.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /out:target\Desktop.exe /reference:System.Windows.Forms.dll /reference:Accessibility.dll /reference:System.Drawing.dll windows\tests\Desktop.cs
-      - name: Sign temporary copies, install, test both apps, certify if available and uninstall
+      - name: Sign temporary copies, install, test both apps, certify and uninstall
         shell: powershell
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}

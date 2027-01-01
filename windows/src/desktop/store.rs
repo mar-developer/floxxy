@@ -1,7 +1,9 @@
 //! Package identity is required here. Never fall back to the free app's Run key.
 use super::*;
 use windows::{
-    ApplicationModel::{StartupTask, StartupTaskState as State},
+    ApplicationModel::{
+        Activation::ActivationKind, AppInstance, StartupTask, StartupTaskState as State,
+    },
     Storage::ApplicationData,
     core::h,
 };
@@ -9,8 +11,22 @@ use windows::{
 pub(super) fn store_settings() -> Result<PathBuf> {
     let folder = ApplicationData::Current()?.LocalFolder()?.Path()?;
     let file = PathBuf::from(folder.to_os_string()).join("settings.txt");
-    Settings::import_once(&file, &settings_file()?)?;
+    if let Ok(previous) = settings_file() {
+        Settings::import_once(&file, &previous);
+    }
     Ok(file)
+}
+
+pub(super) fn should_reopen() -> bool {
+    // Direct executable launches may have no activation information.
+    let kind = AppInstance::GetActivatedEventArgs()
+        .and_then(|args| args.Kind())
+        .ok();
+    reopen_for(kind)
+}
+
+fn reopen_for(kind: Option<ActivationKind>) -> bool {
+    kind != Some(ActivationKind::StartupTask)
 }
 
 fn task() -> windows::core::Result<StartupTask> {
@@ -52,6 +68,13 @@ pub(super) fn startup(enable: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_sign_in_is_silent() {
+        assert!(!reopen_for(Some(ActivationKind::StartupTask)));
+        assert!(reopen_for(Some(ActivationKind::Launch)));
+        assert!(reopen_for(None));
+    }
 
     #[test]
     fn respect_windows_and_policy() {

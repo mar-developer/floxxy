@@ -14,8 +14,20 @@ if ($Instrumented) {
     $output = 'target\store-tests'
 }
 $target = 'x86_64-pc-windows-msvc'
-cargo build --release --locked -p floxxy-windows --target $target --features $features
-if ($LASTEXITCODE) { throw 'Store build failed' }
+# Cargo's encoded form preserves spaces in the checkout and profile paths.
+# Set the highest-priority flags here, including for builds outside CI.
+$oldFlags = $env:CARGO_ENCODED_RUSTFLAGS
+try {
+    $env:CARGO_ENCODED_RUSTFLAGS = @(
+        '-C', 'target-feature=+crt-static',
+        "--remap-path-prefix=$env:USERPROFILE=/build",
+        "--remap-path-prefix=$PWD=/src"
+    ) -join [char]31
+    cargo build --release --locked -p floxxy-windows --target $target --features $features
+    if ($LASTEXITCODE) { throw 'Store build failed' }
+} finally {
+    $env:CARGO_ENCODED_RUSTFLAGS = $oldFlags
+}
 python windows/notices.py
 if ($LASTEXITCODE) { throw 'Missing licence notices' }
 
@@ -26,6 +38,9 @@ $stage = Join-Path $PWD "$output\layout"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 $assets = (New-Item "$stage\Assets" -ItemType Directory -Force).FullName
 Copy-Item "target\$target\release\floxxy-windows.exe" "$stage\Floxxy.exe"
+& "$PSScriptRoot\..\tests\Imports.ps1" -Executable "$stage\Floxxy.exe"
+python "$PSScriptRoot\check_binary.py" "$stage\Floxxy.exe"
+if ($LASTEXITCODE) { throw 'Store executable check failed' }
 Copy-Item LICENSE, LICENSE-ART.md, sounds\*.wav $stage
 Copy-Item target\notices "$stage\Notices" -Recurse
 Copy-Item art\icon\windows\Store\*.png $assets

@@ -117,21 +117,18 @@ impl Settings {
             sim.set_paused(self.paused);
         }
     }
-    fn read(path: &Path) -> Vec<u8> {
+    fn read(path: &Path) -> io::Result<Vec<u8>> {
         use io::Read;
         let mut bytes = Vec::new();
         // Limit damage from an accidentally replaced or oversized file.
-        if fs::File::open(path)
-            .and_then(|f| f.take(4097).read_to_end(&mut bytes))
-            .is_err()
-            || bytes.len() > 4096
-        {
+        fs::File::open(path)?.take(4097).read_to_end(&mut bytes)?;
+        if bytes.len() > 4096 {
             bytes.clear();
         }
-        bytes
+        Ok(bytes)
     }
     pub fn load(path: &Path) -> Self {
-        let bytes = Self::read(path);
+        let bytes = Self::read(path).unwrap_or_default();
         let data = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
         if data
             .split(|&b| b == b'\n')
@@ -196,12 +193,19 @@ impl Settings {
         Self::replace(path, text.as_bytes())
     }
     #[cfg(feature = "store")]
-    pub fn import_once(path: &Path, previous: &Path) -> io::Result<()> {
-        if !path.try_exists()? {
-            // Copy before loading. Even legacy cleanup must leave the free copy alone.
-            Self::replace(path, &Self::read(previous))?;
+    pub fn import_once(path: &Path, previous: &Path) {
+        if !matches!(path.try_exists(), Ok(false)) {
+            return;
         }
-        Ok(())
+        // A missing or oversized source starts a new profile. Other read
+        // errors and failed saves leave no marker, so the next launch retries.
+        let bytes = match Self::read(previous) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
+            Err(_) => return,
+        };
+        // Even legacy cleanup must leave the free copy alone.
+        let _ = Self::replace(path, &bytes);
     }
     fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
         let tmp = path.with_extension("tmp");
@@ -354,18 +358,50 @@ mod tests {
         let store = folder.join("store.txt");
         let original = b"paused=true\nvolume=25\nsize=large\n";
         fs::write(&free, original).unwrap();
-        Settings::import_once(&store, &free).unwrap();
+        Settings::import_once(&store, &free);
         let imported = Settings::load(&store);
         assert_eq!(imported.volume, 25);
         assert_eq!(imported.size, Size::Large);
         assert_eq!(fs::read(&free).unwrap(), original);
         fs::remove_file(&free).unwrap();
-        Settings::import_once(&store, &free).unwrap();
+        Settings::import_once(&store, &free);
         assert_eq!(Settings::load(&store), imported);
         fs::remove_file(&store).unwrap();
-        Settings::import_once(&store, &free).unwrap();
+        Settings::import_once(&store, &free);
         fs::write(&free, original).unwrap();
-        Settings::import_once(&store, &free).unwrap();
+        Settings::import_once(&store, &free);
+        assert_eq!(Settings::load(&store), Settings::default());
+        fs::remove_dir_all(folder).unwrap();
+    }
+    #[cfg(feature = "store")]
+    #[test]
+    fn store_import_retries_read_and_write_failures_but_not_oversized_data() {
+        let folder = std::env::temp_dir().join(format!("floxxy-retry-{}", std::process::id()));
+        fs::create_dir(&folder).unwrap();
+        let free = folder.join("free.txt");
+        let store = folder.join("store.txt");
+
+        // A directory produces a non-NotFound read error on Windows and macOS.
+        fs::create_dir(&free).unwrap();
+        Settings::import_once(&store, &free);
+        assert!(!store.exists());
+        fs::remove_dir(&free).unwrap();
+
+        fs::write(&free, b"volume=23").unwrap();
+        let blocked = store.with_extension("tmp");
+        fs::create_dir(&blocked).unwrap();
+        Settings::import_once(&store, &free);
+        assert_eq!(Settings::load(&store), Settings::default());
+        assert!(!store.exists());
+        fs::remove_dir(&blocked).unwrap();
+
+        Settings::import_once(&store, &free);
+        assert_eq!(Settings::load(&store).volume, 23);
+        fs::remove_file(&store).unwrap();
+        fs::write(&free, vec![0; 4097]).unwrap();
+        Settings::import_once(&store, &free);
+        fs::write(&free, b"volume=23").unwrap();
+        Settings::import_once(&store, &free);
         assert_eq!(Settings::load(&store), Settings::default());
         fs::remove_dir_all(folder).unwrap();
     }

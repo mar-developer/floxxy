@@ -1,11 +1,12 @@
 # Inspect the actual shipped PE. The runner has redistributables installed,
 # so launching it here alone cannot establish that the app is self-contained.
+param([string]$Executable = 'target\pc\Floxxy.exe')
 $ErrorActionPreference = 'Stop'
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 $dumpbin = & $vswhere -latest -products '*' -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' |
     Select-Object -First 1
 if (!$dumpbin) { throw 'MSVC dumpbin was not found' }
-$lines = & $dumpbin /nologo /imports target\pc\Floxxy.exe
+$lines = & $dumpbin /nologo /imports $Executable
 if ($LASTEXITCODE -ne 0) { throw "dumpbin failed with $LASTEXITCODE" }
 
 # Deliberately explicit. A new dependency must be checked against Windows 10

@@ -3,7 +3,8 @@ $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
     throw 'Requires a GitHub-hosted Windows runner'
 }
-$name = 'Placeholder.Floxxy'
+$name = $env:PACKAGE_NAME
+if (!$name -or !$env:PUBLISHER -or !$env:PUBLISHER_DISPLAY_NAME) { throw 'Missing Store identity' }
 $sign = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" |
     Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
 $setup = 'target\installer\Floxxy-Setup-x64.exe'
@@ -23,7 +24,7 @@ function Invoke-Program($file, $arguments, $expected = 0) {
 function Install-Free {
     Invoke-Program $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=startup'
     $null = New-Item (Split-Path $prefs) -ItemType Directory -Force
-    Set-Content $prefs "size=large`nvolume=25`nstartup=true" -Encoding Ascii
+    Set-Content $prefs "chicken=1`nsize=large`nvolume=25`nstartup=true" -Encoding Ascii
 }
 
 function Remove-Free {
@@ -53,6 +54,11 @@ function Install-Store($folder) {
     if (!$app -or $app.Version -ne '1.0.0.0' -or $app.Architecture -ne 'X64') {
         throw "Wrong package $($app.PackageFullName)"
     }
+    $manifest = Get-AppxPackageManifest -Package $app.PackageFullName
+    if ($app.Publisher -ne $env:PUBLISHER -or
+        $manifest.Package.Properties.PublisherDisplayName -ne $env:PUBLISHER_DISPLAY_NAME) {
+        throw 'Installed publisher does not match the build settings'
+    }
     Write-Host "Installed $($app.PackageFullName)"
     foreach ($file in Get-ChildItem "target\$folder\layout" -File -Recurse) {
         $relative = $file.FullName.Substring((Resolve-Path "target\$folder\layout").Path.Length + 1)
@@ -66,8 +72,7 @@ function Install-Store($folder) {
 function Test-Certification {
     $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
     if (!(Test-Path $kit)) {
-        Write-Host 'Windows App Certification Kit absent. Run it on a Windows PC before submission.'
-        return
+        throw 'The Windows App Certification Kit is required on the runner'
     }
     $report = "$PWD\windows-results\certification.xml"
     # Desktop Bridge validation needs the archive for program inventory.
@@ -93,7 +98,7 @@ if ((Get-AppxPackage -Name $name) -or (Test-Path $free) -or (Test-Path $prefs)) 
     throw 'Expected a clean profile'
 }
 # No PFX. SignTool uses a non-exportable key in the runner's own user store.
-$cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Placeholder' -HashAlgorithm SHA256 `
+$cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $env:PUBLISHER -HashAlgorithm SHA256 `
     -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy NonExportable -NotAfter (Get-Date).AddHours(2)
 try {
     $trusted = [Security.Cryptography.X509Certificates.X509Store]::new('TrustedPeople','LocalMachine')
@@ -104,14 +109,35 @@ try {
     $test = Install-Store 'store-tests'
     Invoke-Program (Join-Path $test.InstallLocation 'Floxxy.exe') '--self-test'
     Write-Host 'PASS installed self-test in the instrumented MSIX'
+
+    # Force the atomic settings write to fail, then check that the app opens
+    # with defaults and leaves no completed import behind.
+    $local = Join-Path $env:LOCALAPPDATA "Packages\$($test.PackageFamilyName)\LocalState"
+    $null = New-Item "$local\settings.tmp" -ItemType Directory -Force
+    & .\target\Desktop.exe "$($test.InstallLocation)\Floxxy.exe" store-blocked $free $test.PackageFullName
+    if ($LASTEXITCODE -or (Test-Path "$local\settings.txt")) { throw 'Failed import blocked launch or marked it complete' }
+    Remove-Item "$local\settings.tmp"
     Remove-Store
 
     Install-Free
     $saved = (Get-FileHash $prefs).Hash
     $app = Install-Store 'store'
     $exe = Join-Path $app.InstallLocation 'Floxxy.exe'
+
+    # The Store app's first launch must yield to the free app. Delete the
+    # source before the Store app gets another chance to read it.
+    & .\target\Desktop.exe $exe store-second $free $app.PackageFullName
+    if ($LASTEXITCODE) { throw 'Store did not yield to the running free copy' }
+    Assert-Free
+    Remove-Free
+    & .\target\Desktop.exe $exe store-migrated $free $app.PackageFullName
+    if ($LASTEXITCODE) { throw 'Lost selection when switching from a running free copy' }
+    Write-Host 'PASS Rusty and Large imported on the yielding launch, before free uninstall'
     Invoke-Program $exe '--self-test' 1
     Invoke-Program $exe '--test-output test' 1
+
+    Install-Free
+    $saved = (Get-FileHash $prefs).Hash
     & .\target\Desktop.exe $exe store $free $app.PackageFullName
     if ($LASTEXITCODE) { throw 'Store desktop test failed' }
     Assert-Free
@@ -130,8 +156,12 @@ try {
     Test-Certification
     if ((Get-FileHash $unsigned).Hash -ne $hash) { throw 'Unsigned MSIX changed' }
 } finally {
-    Remove-Item "Cert:\LocalMachine\TrustedPeople\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
-    Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -DeleteKey
+    try {
+        $trustPath = "Cert:\LocalMachine\TrustedPeople\$($cert.Thumbprint)"
+        if (Test-Path $trustPath) { Remove-Item $trustPath }
+    } finally {
+        Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -DeleteKey
+    }
     Remove-Item "$env:RUNNER_TEMP\signed.msix" -Force -ErrorAction SilentlyContinue
     Remove-Store
     if (Test-Path $uninstall) { Remove-Free }
