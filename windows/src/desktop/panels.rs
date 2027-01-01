@@ -263,16 +263,13 @@ impl Panel {
                 }
             }
             ABOUT => {
-                self.add(
-                    SITE,
-                    "floxxy.reymar.app",
-                    rect(22., TITLE + 196., 242., 32.),
-                )?;
-                self.add(
-                    RELEASES,
-                    "Check for updates",
-                    rect(22., TITLE + 236., 242., 32.),
-                )?;
+                for (row, &(id, name, _)) in LINKS.iter().enumerate() {
+                    self.add(
+                        id,
+                        name,
+                        rect(22., TITLE + 196. + 40. * row as f32, 242., 32.),
+                    )?;
+                }
             }
             _ => {
                 self.add(SOUNDS, "Sounds", rect(6., 6., 250., 34.))?;
@@ -357,7 +354,7 @@ impl Panel {
     fn dimensions(&self) -> (f32, f32) {
         match self.kind {
             PICK => (478., TITLE + 38. + ROW * self.grid.breeds.len() as f32),
-            ABOUT => (286., TITLE + 288.),
+            ABOUT => (286., TITLE + 208. + 40. * LINKS.len() as f32),
             _ => (262., 298.),
         }
     }

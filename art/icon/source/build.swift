@@ -238,6 +238,38 @@ func makeICNS() throws {
   precondition(tool.terminationStatus == 0, "iconutil failed")
 }
 
+// Size qualifiers follow Microsoft's App icon and Tiles tables.
+// https://learn.microsoft.com/windows/apps/design/iconography/app-icon-construction
+func makeStoreIcons() throws {
+  let folder = root.appendingPathComponent("windows/Store")
+  try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+  for size in [16, 20, 24, 30, 32, 36, 40, 44, 48, 60, 64, 72, 80, 96, 256] {
+    try png(icon(size, mac: false)).write(
+      to: folder.appendingPathComponent("AppList.targetsize-\(size).png"))
+  }
+  for scale in [100, 125, 150, 200, 400] {
+    func pixels(_ base: Int) -> Int { (base * scale + 50) / 100 }
+    for (name, base) in [("StoreLogo", 50), ("AppList", 44)] {
+      try png(icon(pixels(base), mac: false)).write(
+        to: folder.appendingPathComponent("\(name).scale-\(scale).png"))
+    }
+    for (name, w, h) in [("SmallTile", 71, 71), ("MedTile", 150, 150),
+                         ("WideTile", 310, 150), ("LargeTile", 310, 310)] {
+      let width = pixels(w), height = pixels(h)
+      let c = CGContext(
+        data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+        space: sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+      let side = pixels(44 * h / 71)
+      c.draw(icon(side, mac: false), in: CGRect(
+        x: (width - side) / 2, y: (height - side) / 2, width: side, height: side))
+      try png(c.makeImage()!).write(to: folder.appendingPathComponent("\(name).scale-\(scale).png"))
+    }
+  }
+}
+
+try makeStoreIcons()
+if CommandLine.arguments.contains("--store-only") { exit(0) }
+
 for platform in ["mac", "windows"] {
   try FileManager.default.createDirectory(
     at: root.appendingPathComponent(platform), withIntermediateDirectories: true)

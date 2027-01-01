@@ -58,7 +58,7 @@ dependencies = [
 
 [[package]]
 name = "floxxy-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "libm",
  "serde",
@@ -67,7 +67,7 @@ dependencies = [
 
 [[package]]
 name = "floxxy-studio"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "floxxy-core",
  "gif",
@@ -76,14 +76,14 @@ dependencies = [
 
 [[package]]
 name = "floxxy-web"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "floxxy-core",
 ]
 
 [[package]]
 name = "floxxy-windows"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "floxxy-core",
  "libm",

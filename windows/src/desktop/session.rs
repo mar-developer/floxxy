@@ -33,10 +33,14 @@ impl App {
         let file = if test {
             env::temp_dir().join(format!("floxxy-self-{}.txt", std::process::id()))
         } else {
-            settings_file()?
+            #[cfg(feature = "store")]
+            let path = startup::store_settings()?;
+            #[cfg(not(feature = "store"))]
+            let path = settings_file()?;
+            path
         };
         let mut settings = Settings::load(&file);
-        // Respect manual removal of the Run value. Never recreate it on launch.
+        // Windows owns the startup choice, even when importing older settings.
         settings.startup = startup_enabled();
         let mut engine = Engine::new(Config {
             seed: if test || output.is_some() || cfg!(feature = "desktop-tests") {
@@ -248,12 +252,7 @@ impl App {
                 self.open_panel(id, origin);
                 return Ok(true);
             }
-            SITE | RELEASES => {
-                let url = if id == SITE {
-                    w!("https://floxxy.reymar.app")
-                } else {
-                    w!("https://github.com/mar-developer/floxxy/releases")
-                };
+            _ if let Some(&(_, _, url)) = LINKS.iter().find(|link| link.0 == id) => {
                 if unsafe {
                     ShellExecuteW(self.host, w!("open"), url, null(), null(), SW_SHOWNORMAL)
                 } as isize

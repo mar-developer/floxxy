@@ -214,18 +214,9 @@ impl Panel {
                             c.border(body, 5., t.ink, 2.);
                         }
                     }
-                    SITE | RELEASES => c.label(
-                        if id == SITE {
-                            "floxxy.reymar.app"
-                        } else {
-                            "Check for updates"
-                        },
-                        body,
-                        13,
-                        true,
-                        CENTER,
-                        t.ink,
-                    )?,
+                    _ if let Some(&(_, label, _)) = LINKS.iter().find(|link| link.0 == id) => {
+                        c.label(label, body, 13, true, CENTER, t.ink)?
+                    }
                     _ => {
                         let row = rect(
                             body.left + 10.,

@@ -25,4 +25,5 @@ windows = { version = "0.101", default-features = false, features = [
 ] }
 
 [features]
+store = ["windows/ApplicationModel", "windows/Storage_Search"]
 desktop-tests = []

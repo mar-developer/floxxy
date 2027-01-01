@@ -124,10 +124,10 @@ static class Desktop {
         image.Save(Output+"/"+name+".png",ImageFormat.Png);
         return image;
     }
-    static void Start(bool trace) {
+    static void Start(bool trace,bool isolated=true) {
         var info=new ProcessStartInfo(exe,trace?"--test-output "+Output:"");
         info.UseShellExecute=false;
-        info.EnvironmentVariables["LOCALAPPDATA"]=Path.GetFullPath(Output+"/profile");
+        if (isolated) info.EnvironmentVariables["LOCALAPPDATA"]=Path.GetFullPath(Output+"/profile");
         app=Process.Start(info);
         Wait(Visible,"a visible picture");
         int style=GetWindowLong(Window("Picture"),-20);
@@ -135,8 +135,8 @@ static class Desktop {
         Require((style&required)==required,"Missing layered, transparent, no-activate, tool or topmost style");
         Log("Started process "+app.Id+" with picture extended style 0x"+style.ToString("X"));
     }
-    static void Reopen() {
-        using(var duplicate=Process.Start(exe)) {
+    static void Reopen(string other=null) {
+        using(var duplicate=Process.Start(new ProcessStartInfo(other??exe){UseShellExecute=false})) {
             Require(duplicate.WaitForExit(3000) && duplicate.ExitCode==0 && !app.HasExited,"Second instance did not yield");
         }
         Wait(()=>Visible() && IsWindowVisible(Window("Panel")) && GetDlgItem(Window("Panel"),300)!=IntPtr.Zero,
@@ -204,6 +204,52 @@ static class Desktop {
         Log(name+" matched "+w+"x"+h+" at "+left+","+top+" ("+opaque+" opaque and "+clear+" clear), pointer "+x+","+y);
         return new Point(left,top);
     }
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]
+    static extern int GetPackageFullName(IntPtr process,ref int length,StringBuilder name);
+
+    // Exercise both installation orders against the production binaries.
+    static void StoreTest(string[] args) {
+        string store=exe;
+        if(args[1]=="store") {
+            exe=args[2];
+            Start(false,false);
+            Reopen(store);
+            Stop(false);
+            exe=store;
+        }
+        Move(90,640); Pump(200);
+        Start(false,false);
+        int length=512;
+        var name=new StringBuilder(length);
+        Require(GetPackageFullName(app.Handle,ref length,name)==0 && name.ToString()==args[3],
+                "Missing package identity: "+name);
+        Log("Running "+name);
+        if(args[1]=="store") Reopen(args[2]);
+        OpenTray();
+        CheckName(13,"Start with Windows");
+        Require(!Checked(13),"Store startup unexpectedly enabled");
+        Require(Checked(args[1]=="store"?22:20),"Wrong size after migration or uninstall");
+        if(args[1]=="store") {
+            Command(20);
+            Wait(()=>Checked(20),"Store size change");
+            Command(14);
+            Wait(()=>GetDlgItem(Window("Panel"),18)!=IntPtr.Zero,"Privacy in About");
+            Pump(500);
+            CheckName(16,"floxxy.reymar.app");CheckName(18,"Privacy");
+            Require(GetDlgItem(Window("Panel"),17)==IntPtr.Zero,"Store has an update link");
+            CheckCaption("store-about");
+            Command(33); Wait(()=>Window("Panel")==IntPtr.Zero,"close About");
+            OpenTray();
+            Command(13); Wait(()=>Checked(13),"enable StartupTask");
+            Stop(false);
+            Start(false,false);
+            OpenTray(); Require(Checked(13),"StartupTask did not stay enabled");
+            Command(13); Wait(()=>!Checked(13),"disable StartupTask");
+            Log("StartupTask off by default, enabled across restart, then disabled");
+        }
+        Stop(false);
+    }
+
     static void ScreenTest() {
         int y=size.Height/2,x=size.Width*2/3;
         string preferences=Output+"/profile/Floxxy/settings.txt";
@@ -272,7 +318,7 @@ static class Desktop {
         ControlsTest();
         Command(14); Wait(()=>IsWindowVisible(Window("Panel")),"About");
         Pump(300); Shot("about").Dispose();
-        CheckName(16,"floxxy.reymar.app");CheckName(17,"Check for updates");
+        CheckName(16,"floxxy.reymar.app");CheckName(18,"Privacy");CheckName(17,"Check for updates");
         Point close=Midpoint(33);
         Move(close.X,close.Y);Pump(180);
         Send(new Input{flags=2});Pump(100);
@@ -662,7 +708,8 @@ static class Desktop {
                 }
             };
             target.Show(); target.Activate(); Pump(400);
-            if (args[1]=="screen") ScreenTest(); else if(args[1]=="kill") KillTest(); else if(args[1]=="cost") ProfileCost(); else if(args[1]=="turns") ProfileTurns(); else ThemeTest(args[1]);
+            if (args[1]=="store" || args[1]=="store-alone") StoreTest(args);
+            else if (args[1]=="screen") ScreenTest(); else if(args[1]=="kill") KillTest(); else if(args[1]=="cost") ProfileCost(); else if(args[1]=="turns") ProfileTurns(); else ThemeTest(args[1]);
             Log("PASS "+args[1]);
             return 0;
         } catch(Exception ex) {

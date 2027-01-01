@@ -117,7 +117,7 @@ impl Settings {
             sim.set_paused(self.paused);
         }
     }
-    pub fn load(path: &Path) -> Self {
+    fn read(path: &Path) -> Vec<u8> {
         use io::Read;
         let mut bytes = Vec::new();
         // Limit damage from an accidentally replaced or oversized file.
@@ -126,8 +126,12 @@ impl Settings {
             .is_err()
             || bytes.len() > 4096
         {
-            return Self::default();
+            bytes.clear();
         }
+        bytes
+    }
+    pub fn load(path: &Path) -> Self {
+        let bytes = Self::read(path);
         let data = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
         if data
             .split(|&b| b == b'\n')
@@ -190,6 +194,14 @@ impl Settings {
         );
         fs::create_dir_all(path.parent().unwrap())?;
         Self::replace(path, text.as_bytes())
+    }
+    #[cfg(feature = "store")]
+    pub fn import_once(path: &Path, previous: &Path) -> io::Result<()> {
+        if !path.try_exists()? {
+            // Copy before loading. Even legacy cleanup must leave the free copy alone.
+            Self::replace(path, &Self::read(previous))?;
+        }
+        Ok(())
     }
     fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
         let tmp = path.with_extension("tmp");
@@ -332,6 +344,30 @@ mod tests {
         assert_eq!((first.held.0, first.pressed.0, first.scroll), (0, 7, 0.25));
         let second = next();
         assert_eq!((second.pressed.0, second.scroll), (0, 0.));
+    }
+    #[test]
+    #[cfg(feature = "store")]
+    fn store_import_is_one_way_and_happens_once() {
+        let folder = std::env::temp_dir().join(format!("floxxy-import-{}", std::process::id()));
+        fs::create_dir(&folder).unwrap();
+        let free = folder.join("free.txt");
+        let store = folder.join("store.txt");
+        let original = b"paused=true\nvolume=25\nsize=large\n";
+        fs::write(&free, original).unwrap();
+        Settings::import_once(&store, &free).unwrap();
+        let imported = Settings::load(&store);
+        assert_eq!(imported.volume, 25);
+        assert_eq!(imported.size, Size::Large);
+        assert_eq!(fs::read(&free).unwrap(), original);
+        fs::remove_file(&free).unwrap();
+        Settings::import_once(&store, &free).unwrap();
+        assert_eq!(Settings::load(&store), imported);
+        fs::remove_file(&store).unwrap();
+        Settings::import_once(&store, &free).unwrap();
+        fs::write(&free, original).unwrap();
+        Settings::import_once(&store, &free).unwrap();
+        assert_eq!(Settings::load(&store), Settings::default());
+        fs::remove_dir_all(folder).unwrap();
     }
     #[test]
     fn damaged_preferences_do_not_block_startup() {
