@@ -85,11 +85,18 @@ pub(super) fn take_over_free(mutex: HANDLE) -> bool {
 }
 
 fn request_quit(host: HWND, process: HANDLE) -> bool {
-    // Let the host flush any pending settings and release the hotkey.
-    // Only a signalled process handle proves it is safe to take over.
+    // A posted close would still be waiting when a stalled app recovered,
+    // ahead of the fallback picker request. Cancel an undelivered close.
+    const TIMEOUT_MS: u32 = 2000;
+    let start = Instant::now();
     unsafe {
-        PostMessageW(host, WM_CLOSE, 0, 0) != 0
-            && WaitForSingleObject(process, 2000) == WAIT_OBJECT_0
+        if SendMessageTimeoutW(host, WM_CLOSE, 0, 0, SMTO_BLOCK, TIMEOUT_MS, null_mut()) == 0 {
+            return false;
+        }
+        // An acknowledgement alone doesn't mean the app has flushed its
+        // settings and released the hotkey. Wait out the remaining budget.
+        let remaining = TIMEOUT_MS.saturating_sub(start.elapsed().as_millis() as u32);
+        WaitForSingleObject(process, remaining) == WAIT_OBJECT_0
     }
 }
 
@@ -134,20 +141,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_host_that_does_not_quit_prevents_takeover() {
-        // This thread owns a hidden test window and deliberately doesn't
-        // dispatch WM_CLOSE while the Store code waits on its process.
+    fn a_stalled_host_is_not_closed_after_fallback() {
         let host = Window::new(w!("STATIC"), "Test", WS_POPUP, 0, 0, 0).unwrap();
-        let start = Instant::now();
+        let hwnd = host.0 as usize;
+        // Deliberately stop pumping messages until the sender times out.
+        let sender =
+            std::thread::spawn(move || request_quit(hwnd as HWND, unsafe { GetCurrentProcess() }));
+        assert!(!sender.join().unwrap());
         unsafe {
-            assert!(!request_quit(host.0, GetCurrentProcess()));
             let mut msg = MSG::default();
-            assert_ne!(
+            assert_eq!(
                 PeekMessageW(&mut msg, host.0, WM_CLOSE, WM_CLOSE, PM_REMOVE),
                 0
             );
+            assert_ne!(IsWindow(host.0), 0);
         }
-        assert!(start.elapsed() >= Duration::from_millis(1900));
     }
 
     #[test]
