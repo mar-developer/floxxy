@@ -63,18 +63,30 @@ function Install-Store($folder) {
     return $app
 }
 
-function Test-Certification($package) {
+function Test-Certification {
     $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
     if (!(Test-Path $kit)) {
         Write-Host 'Windows App Certification Kit absent. Run it on a Windows PC before submission.'
         return
     }
     $report = "$PWD\windows-results\certification.xml"
-    & $kit reset | Out-Host
-    if ($LASTEXITCODE) { throw 'appcert reset failed' }
-    & $kit test -packagefullname $package -reportoutputpath $report | Out-Host
-    if ($LASTEXITCODE -or !(Test-Path $report)) { throw "appcert test failed with $LASTEXITCODE" }
-    if (Select-String -Path $report -Pattern '<OVERALL_RESULT>FAIL' -Quiet) { throw 'Certification failed' }
+    # Desktop Bridge validation needs the archive for program inventory.
+    # Let the kit do its own deployment after both uninstall tests.
+    Push-Location (Split-Path $kit)
+    try {
+        & $kit reset | Out-Host
+        if ($LASTEXITCODE) { throw 'appcert reset failed' }
+        & $kit test -appxpackagepath "$env:RUNNER_TEMP\signed.msix" -reportoutputpath $report | Out-Host
+        $exitCode = $LASTEXITCODE
+    } finally { Pop-Location }
+    [xml]$results = Get-Content -LiteralPath $report -Raw
+    foreach ($test in $results.SelectNodes('//TEST[RESULT="FAIL"]')) {
+        Write-Host $test.NAME $test.MESSAGES.MESSAGE.TEXT
+    }
+    if ($exitCode -or $results.REPORT.OVERALL_RESULT -ne 'PASS') {
+        throw "Certification failed with $exitCode. See certification.xml in store-desktop."
+    }
+    Write-Host "PASS Windows App Certification Kit $($results.REPORT.VERSION)"
 }
 
 if ((Get-AppxPackage -Name $name) -or (Test-Path $free) -or (Test-Path $prefs)) {
@@ -108,7 +120,6 @@ try {
     & .\target\Desktop.exe $exe store-alone $free $app.PackageFullName
     if ($LASTEXITCODE) { throw 'Store failed after free uninstall' }
     Write-Host 'PASS Store settings survived free uninstall'
-    Test-Certification $app.PackageFullName
 
     Install-Free
     $saved = (Get-FileHash $prefs).Hash
@@ -116,6 +127,7 @@ try {
     Assert-Free
     Write-Host 'PASS free copy survived MSIX uninstall'
     Remove-Free
+    Test-Certification
     if ((Get-FileHash $unsigned).Hash -ne $hash) { throw 'Unsigned MSIX changed' }
 } finally {
     Remove-Item "Cert:\LocalMachine\TrustedPeople\$($cert.Thumbprint)" -ErrorAction SilentlyContinue

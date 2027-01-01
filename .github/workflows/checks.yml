@@ -198,6 +198,7 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
       - name: Test and lint the Store build
+        if: always()
         run: |
           cargo test --locked -p floxxy-windows --features store
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
