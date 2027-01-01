@@ -165,7 +165,7 @@ tail -1 "$work/test.log"
 # The last word is unknown to every copy, so that none of them can start.
 for option in --diagnostics --owner-lock --measure; do
     answer=$("$checked/Contents/MacOS/Floxxy" "$option" x --no-such-option || true)
-    grep -q "does not know “$option”" <<< "$answer" || fail "it still knows $option"
+    grep -q "does not know “${option}”" <<< "$answer" || fail "it still knows $option"
 done
 
 if [ $kind = store ]; then
