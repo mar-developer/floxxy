@@ -252,7 +252,7 @@ else
 fi
 version=$(plutil -extract CFBundleShortVersionString raw "$packed/Contents/Info.plist")
 number=$(plutil -extract CFBundleVersion raw "$packed/Contents/Info.plist")
-[ -z "$build" ] || [ "$number" = "$build" ] || fail "the app has build number $number"
+[ "$number" = "${build:-$version}" ] || fail "the app has the wrong build number: $number"
 mv "$made" "$pkg"
 
 echo
