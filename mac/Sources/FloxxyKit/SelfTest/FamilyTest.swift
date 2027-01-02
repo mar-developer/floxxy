@@ -52,7 +52,7 @@ extension SelfTest {
         try expect(app.shown.count == 2 && app.engine.hasEgg, "no egg after a minute")
     }
 
-    /// Once the hen dashes off, her egg hatches soon and the hatchling follows.
+    /// Once the hen runs off, her egg hatches soon and the hatchling follows.
     static func busyEgg(_ core: any Sim.Type) throws {
         let app = PretendApp(core: core)
         defer { app.preferences.remove() }

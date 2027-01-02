@@ -417,6 +417,9 @@ enum SelfTest {
         try expectAll(false, app.engine, "at first")
         app.engine.setInScreenshots(true)
         try expectAll(true, app.engine, "switched on")
+        app.engine.setInScreenshots(false)
+        try expectAll(false, app.engine, "switched off")
+        app.engine.setInScreenshots(true)
         // Panels made after a pause, and those of the next run, follow it too.
         app.engine.setPaused(true)
         app.engine.setPaused(false)
@@ -427,6 +430,11 @@ enum SelfTest {
         let again = app.makeEngine(core: core)
         again.start()
         try expectAll(true, again, "next run")
+        again.setInScreenshots(false)
+        again.shutDown()
+        let last = app.makeEngine(core: core)
+        last.start()
+        try expectAll(false, last, "last run")
     }
 
     // MARK: Settings, sound and menu
