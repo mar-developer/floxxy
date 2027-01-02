@@ -163,6 +163,11 @@ pub const CRACK: f32 = 0.75;
 /// Seconds to step clear of the shell and for the pieces to fade.
 pub const EMERGE: f32 = 0.36;
 pub const SHELL_FADE: f32 = 0.95;
+/// The longest an egg waits once the hen has left it, in seconds.
+pub const LEFT_ALONE: f32 = 5.;
+/// How far she is, in hen lengths, from the egg and from where she laid it
+/// once she has left.
+pub const LEAVE: f32 = 1.5;
 pub const MAX_HATCHLINGS: usize = 3;
 pub const FLOCK: usize = MAX_HATCHLINGS + 1;
 /// Rearward and sideways distances in hen lengths, oldest first.

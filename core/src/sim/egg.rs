@@ -10,6 +10,8 @@ pub(super) struct Egg {
     pub hen: ChickenId,
     origin: Point,
     roll: f32,
+    /// Where the hen was when she laid it.
+    nest: Point,
     pub age: f64,
     pub hatch: f64,
 }
@@ -99,8 +101,19 @@ impl Egg {
             hen: hen.chicken,
             origin,
             roll,
+            nest: hen.position,
             age: 0.,
             hatch: f64::from(seconds),
+        }
+    }
+
+    /// Nobody waits beside an egg once the hen has gone, so it hatches soon and
+    /// the hatchling can go after her. `span` is her length.
+    pub fn watch(&mut self, hen: Point, span: f32) {
+        let far = |p| hen.minus(p).length() > LEAVE * span;
+        let soon = self.age + f64::from(LEFT_ALONE);
+        if soon < self.hatch && far(self.nest) && far(self.resting_place()) {
+            self.hatch = soon;
         }
     }
 

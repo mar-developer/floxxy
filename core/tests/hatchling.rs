@@ -98,12 +98,11 @@ fn an_egg_stays_where_it_rolled_even_when_the_hen_leaves() {
         pointer: Point { x: 1800., y: -30. },
         ..Input::default()
     };
-    for _ in 0..69 {
-        sim.step(&input);
+    while sim.animations().len() == 1 {
         let p = picture(&sim, id);
         assert_eq!((p.x, p.y), (x, y));
+        sim.step(&input);
     }
-    sim.step(&input);
     let newborn = *sim.animations().nth(1).unwrap();
     assert!(newborn.position.x < 0.);
     let mut flew = false;
@@ -123,6 +122,86 @@ fn an_egg_stays_where_it_rolled_even_when_the_hen_leaves() {
     }
     assert!(flew);
     assert!(sim.animations().nth(1).unwrap().position.x > 1650.);
+}
+
+/// Lay one egg on everyday timing and return the picture's id.
+fn laid(id: ChickenId) -> (Sim, u32) {
+    let mut sim = Sim::new(Config::default());
+    sim.set_chicken(id);
+    wait(&mut sim, 590);
+    while sim.picture_count() == 1 {
+        wait(&mut sim, 1);
+    }
+    let egg = sim.picture(1).id;
+    (sim, egg)
+}
+
+/// Seconds until the egg hatches while the pointer does what it is told.
+fn hatching(sim: &mut Sim, mut pointer: impl FnMut(f32) -> Point) -> f32 {
+    let mut ticks = 0_u16;
+    while sim.animations().len() == 1 {
+        assert!(ticks < 4000, "never hatched");
+        let time = f32::from(ticks) / 60.;
+        sim.step(&Input {
+            dt: 1. / 60.,
+            pointer: pointer(time),
+            ..Input::default()
+        });
+        ticks += 1;
+    }
+    f32::from(ticks) / 60.
+}
+
+#[test]
+fn an_egg_hatches_soon_after_the_hen_leaves_it() {
+    for info in Sim::catalog().iter().filter(|i| i.body == Body::Hen) {
+        let (mut sim, _) = laid(info.id);
+        let seconds = hatching(&mut sim, |time| Point {
+            x: 900. * libm::sinf(time * 2.),
+            y: 400. * libm::sinf(time * 3.),
+        });
+        assert!((5. ..6.).contains(&seconds), "{}: {seconds} s", info.name);
+        // The chick goes after her, and keeps up once she rests.
+        let goal = Point { x: 600., y: 200. };
+        for _ in 0..600 {
+            sim.step(&Input {
+                dt: 1. / 60.,
+                pointer: goal,
+                ..Input::default()
+            });
+        }
+        let mut pair = sim.animations();
+        let (hen, chick) = (pair.next().unwrap(), pair.next().unwrap());
+        assert!(
+            distance(hen.position, chick.position) < 160.,
+            "{}",
+            info.name
+        );
+    }
+}
+
+#[test]
+fn a_hen_that_only_wakes_leaves_her_egg_its_full_minute() {
+    let (mut sim, egg) = laid(ChickenId(0));
+    for tick in 0..590 {
+        sim.step(&Input {
+            dt: 0.1,
+            scroll: if tick % 50 == 0 { 1. } else { 0. },
+            ..Input::default()
+        });
+        assert_eq!(picture(&sim, egg).id, egg);
+        assert_eq!(sim.animations().len(), 1, "after {tick} ticks");
+    }
+    wait(&mut sim, 15);
+    assert_eq!(sim.animations().len(), 2);
+}
+
+#[test]
+fn leaving_an_egg_about_to_hatch_does_not_hold_it_up() {
+    let (mut sim, _) = laid(ChickenId(0));
+    wait(&mut sim, 580);
+    let seconds = hatching(&mut sim, |_| Point { x: 1800., y: -30. });
+    assert!(seconds < 2.5, "{seconds} s");
 }
 
 fn distance(a: Point, b: Point) -> f32 {

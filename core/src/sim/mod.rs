@@ -195,6 +195,12 @@ impl Sim {
         let mut hatchling_dt = input.dt;
         if let Some(egg) = &mut self.egg {
             let waiting = egg.age < egg.hatch;
+            if waiting {
+                egg.watch(
+                    pose.position,
+                    height(egg.hen) * desktop.place(egg.position()).units,
+                );
+            }
             egg.age += f64::from(input.dt);
             if waiting && egg.age >= egg.hatch {
                 // Count only the part of this step after the shell opens.
