@@ -168,10 +168,16 @@ final class PretendSurface: PictureSurface {
     func stack(behind window: Int?) {
         behind = window
         stacks += 1
+        if inScreenshots == nil { wasStackedUntold = true }
         Self.highest += 1
         height = Self.highest
     }
 
+    /// What it was told before it was first put on screen, and since.
+    private(set) var inScreenshots: Bool?
+    private(set) var wasStackedUntold = false
+
+    func show(inScreenshots: Bool) { self.inScreenshots = inScreenshots }
     func remove() { isRemoved = true }
 }
 
@@ -188,7 +194,7 @@ final class PretendPlayer: ClipPlaying {
 final class PretendMenuActions: MenuActions {
     var menuState = MenuState(
         soundsOn: true, volume: 0.7, chicken: "Ruby", size: .medium, isPaused: false,
-        hotKeyWorks: true, login: .off)
+        hotKeyWorks: true, inScreenshots: false, login: .off)
     private(set) var calls: [String] = []
 
     func setSoundsOn(_ on: Bool) {
@@ -208,6 +214,10 @@ final class PretendMenuActions: MenuActions {
     func togglePause() {
         menuState.isPaused.toggle()
         calls.append("pause")
+    }
+    func setInScreenshots(_ on: Bool) {
+        menuState.inScreenshots = on
+        calls.append("screenshots \(on ? "on" : "off")")
     }
     func toggleStartAtLogin() {
         menuState.login = menuState.login == .on ? .off : .on

@@ -8,6 +8,8 @@ nonisolated public struct Settings: Equatable, Sendable {
     /// 0...1.
     public var volume: Float = 0.7
     public var startAtLogin = false
+    /// Off, because most screenshots are not about the chicken.
+    public var inScreenshots = false
 
     public init(chicken: ChickenId) {
         self.chicken = chicken
@@ -22,6 +24,7 @@ nonisolated public struct SettingsStore {
         static let soundsOn = "soundsOn"
         static let volume = "volume"
         static let startAtLogin = "startAtLogin"
+        static let inScreenshots = "inScreenshots"
     }
 
     private let defaults: UserDefaults
@@ -49,6 +52,7 @@ nonisolated public struct SettingsStore {
         }
         settings.soundsOn = bool(Key.soundsOn) ?? fallback.soundsOn
         settings.startAtLogin = bool(Key.startAtLogin) ?? fallback.startAtLogin
+        settings.inScreenshots = bool(Key.inScreenshots) ?? fallback.inScreenshots
         return settings
     }
 
@@ -59,6 +63,7 @@ nonisolated public struct SettingsStore {
         write(settings.soundsOn, as: Key.soundsOn)
         write(Double(settings.volume), as: Key.volume)
         write(settings.startAtLogin, as: Key.startAtLogin)
+        write(settings.inScreenshots, as: Key.inScreenshots)
     }
 
     private func write<Value: Equatable>(_ value: Value, as key: String) {

@@ -84,6 +84,9 @@ public final class FloatingPanel: NSPanel, PictureSurface {
         }
     }
 
+    /// Some recording tools ignore this, and macOS has no way to make them.
+    public func show(inScreenshots: Bool) { sharingType = inScreenshots ? .readOnly : .none }
+
     public func remove() {
         orderOut(nil)
         close()

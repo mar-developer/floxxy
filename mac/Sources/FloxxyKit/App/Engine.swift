@@ -97,6 +97,7 @@ public final class Engine {
         }
         sim.setChicken(settings.chicken)
         sim.setSize(settings.size)
+        board.inScreenshots = settings.inScreenshots
         sounds.isOn = settings.soundsOn
         sounds.volume = settings.volume
     }
@@ -207,6 +208,11 @@ public final class Engine {
     public func setSoundsOn(_ on: Bool) {
         change { $0.soundsOn = on }
         sounds.isOn = on
+    }
+
+    public func setInScreenshots(_ on: Bool) {
+        change { $0.inScreenshots = on }
+        board.inScreenshots = on
     }
 
     /// Follows the slider. Kept for next time once it comes to rest, because

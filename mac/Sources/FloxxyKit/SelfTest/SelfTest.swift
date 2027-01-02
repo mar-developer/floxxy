@@ -18,7 +18,9 @@ enum SelfTest {
             ("pictures: nothing stays up while nobody can see it", { try absence(core) }),
             ("pictures: the chicken goes behind the picker and comes back", { try covering(core) }),
             ("pictures: eleven at once, on two kinds of screen", eleven),
+            ("pictures: in screenshots only when the user wants them", { try screenshots(core) }),
             ("family: the first egg takes a minute", { try firstEgg(core) }),
+            ("family: an egg hatches soon after the hen leaves it", { try busyEgg(core) }),
             ("family: a hen and three hatchlings, hatching, asleep and running", { try family(core) }),
             ("family: all four go when she does", { try familyLeaves(core) }),
             ("coordinates: one screen", { try coordinates(oneScreen) }),
@@ -401,6 +403,32 @@ enum SelfTest {
         }
     }
 
+    private static func screenshots(_ core: any Sim.Type) throws {
+        let app = PretendApp(core: core)
+        defer { app.preferences.remove() }
+        func expectAll(_ wanted: Bool, _ engine: Engine, _ run: String) throws {
+            for _ in 1...90 where !engine.hasEgg { app.time.run(for: 1) }
+            try expect(engine.hasEgg && app.shown.count == 2, "\(run): \(app.shown.count) pictures")
+            try expect(app.shown.allSatisfy { $0.inScreenshots == wanted }, "\(run): not \(wanted)")
+            try expect(
+                !app.surfaces.contains(where: \.wasStackedUntold), "\(run): one was shown too early")
+        }
+        app.engine.start()
+        try expectAll(false, app.engine, "at first")
+        app.engine.setInScreenshots(true)
+        try expectAll(true, app.engine, "switched on")
+        // Panels made after a pause, and those of the next run, follow it too.
+        app.engine.setPaused(true)
+        app.engine.setPaused(false)
+        // She lays once a rest, and only the mouse ends this one.
+        app.mouse.move(to: CGPoint(x: 300, y: 300))
+        try expectAll(true, app.engine, "after a pause")
+        app.engine.shutDown()
+        let again = app.makeEngine(core: core)
+        again.start()
+        try expectAll(true, again, "next run")
+    }
+
     // MARK: Settings, sound and menu
 
     private static func settings(_ core: any Sim.Type) throws {
@@ -408,10 +436,11 @@ enum SelfTest {
         defer { app.preferences.remove() }
         let first = app.engine.settings
         try expect(
-            first.soundsOn && !first.startAtLogin, "wrong settings on first run")
+            first.soundsOn && !first.startAtLogin && !first.inScreenshots, "wrong settings on first run")
         app.engine.pick(app.engine.catalog[app.engine.catalog.count - 1].id)
         app.engine.setSize(.large)
         app.engine.setSoundsOn(false)
+        app.engine.setInScreenshots(true)
         app.engine.setVolume(0.9)
         app.engine.setVolume(0.25)
         try expect(app.preferences.defaults.object(forKey: "volume") as? Double != 0.25,
@@ -485,11 +514,12 @@ enum SelfTest {
         let titles = menu.menu.items.map { $0.isSeparatorItem ? "-" : $0.title }
         try expect(
             titles == [
-                "Sounds", "Volume", "-", "Pick a chicken…", "Size", "Pause", "Start at login", "-",
+                "Sounds", "Volume", "-", "Pick a chicken…", "Size", "Pause", "Show in screenshots",
+                "Start at login", "-",
                 "About Floxxy", "Quit",
             ], "the menu reads \(titles)")
         try expect(menu.menu.items[3].badge?.stringValue == "Ruby", "the chicken is not named")
-        try expect(menu.sounds.isOn && !menu.login.isOn, "the switches are wrong")
+        try expect(menu.sounds.isOn && !menu.screenshots.isOn && !menu.login.isOn, "the switches are wrong")
         try expect(menu.size.chosen == .medium, "the size is wrong")
         try expect(menu.volume.slider.floatValue == 0.7, "the volume is wrong")
         let pause = menu.menu.items[5]
@@ -497,21 +527,21 @@ enum SelfTest {
             pause.keyEquivalent == "f"
                 && pause.keyEquivalentModifierMask == [.control, .option, .command],
             "the shortcut is not shown")
-        for index in [3, 5, 8, 9] { press(menu.menu.items[index]) }
-        for row in [menu.sounds, menu.login] { _ = row.accessibilityPerformPress() }
+        for index in [3, 5, 9, 10] { press(menu.menu.items[index]) }
+        for row in [menu.sounds, menu.screenshots, menu.login] { _ = row.accessibilityPerformPress() }
         menu.size.pick(.large)
         menu.volume.slider.floatValue = 0.25
         _ = menu.volume.slider.sendAction(menu.volume.slider.action, to: menu.volume)
         menu.volume.onRelease()
         try expect(
             actions.calls == [
-                "picker", "pause", "about", "quit", "sounds off", "login", "size large", "volume",
+                "picker", "pause", "about", "quit", "sounds off", "screenshots on", "login", "size large", "volume",
                 "volume settled",
             ], "the items did \(actions.calls)")
         try expect(actions.menuState.volume == 0.25, "the slider sets the wrong volume")
         menu.refresh()
         try expect(pause.state == .on, "a paused chicken is not ticked as paused")
-        try expect(!menu.sounds.isOn && menu.login.isOn, "the switches did not follow")
+        try expect(!menu.sounds.isOn && menu.screenshots.isOn && menu.login.isOn, "the switches did not follow")
     }
 
     /// What AppKit does when an item is picked, without needing a running app.
@@ -533,6 +563,10 @@ enum SelfTest {
         try expect(
             panel.collectionBehavior.isSuperset(of: [.canJoinAllSpaces, .fullScreenAuxiliary]),
             "stays behind on one Space")
+        panel.show(inScreenshots: false)
+        try expect(panel.sharingType == .none, "would be in a screenshot")
+        panel.show(inScreenshots: true)
+        try expect(panel.sharingType == .readOnly, "would be missing from a screenshot")
         try expect(!panel.isVisible, "is on screen")
     }
 

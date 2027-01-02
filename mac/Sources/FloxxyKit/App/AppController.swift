@@ -228,7 +228,8 @@ final class AppController: NSObject, NSApplicationDelegate, MenuActions {
             chicken: model.currentName, size: engine.settings.size, isPaused: engine.isPaused,
             // The menu puts the shortcut aside while it is open, so ask
             // whether it was working before that.
-            hotKeyWorks: hotKeyWorked ?? hotKey?.isRegistered ?? false, login: login.state)
+            hotKeyWorks: hotKeyWorked ?? hotKey?.isRegistered ?? false,
+            inScreenshots: engine.settings.inScreenshots, login: login.state)
     }
 
     private var hotKeyWorked: Bool?
@@ -343,6 +344,7 @@ final class AppController: NSObject, NSApplicationDelegate, MenuActions {
     func setVolume(_ volume: Float) { engine.setVolume(volume) }
     func volumeSettled() { engine.volumeSettled() }
     func setSize(_ size: Size) { engine.setSize(size) }
+    func setInScreenshots(_ on: Bool) { engine.setInScreenshots(on) }
 
     func openPicker() { windows.showPicker() }
 

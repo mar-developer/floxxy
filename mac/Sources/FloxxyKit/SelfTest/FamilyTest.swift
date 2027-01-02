@@ -52,6 +52,32 @@ extension SelfTest {
         try expect(app.shown.count == 2 && app.engine.hasEgg, "no egg after a minute")
     }
 
+    /// Once the hen dashes off, her egg hatches soon and the hatchling follows.
+    static func busyEgg(_ core: any Sim.Type) throws {
+        let app = PretendApp(core: core)
+        defer { app.preferences.remove() }
+        app.engine.start()
+        for _ in 1...70 where !app.engine.hasEgg { app.time.run(for: 1) }
+        try expect(app.engine.hasEgg, "no egg after a rest")
+        let laid = app.time.now
+        // A mouse reports far more often than the screen refreshes.
+        for report in 0..<2_500 where app.engine.hatchlings == 0 {
+            let time = Double(report) / 250
+            let corner = Int(time * 3) % 4
+            app.mouse.move(
+                to: CGPoint(
+                    x: (corner % 3 == 0 ? 60 : 1380) + 20 * sin(time * 9),
+                    y: (corner < 2 ? 60 : 840) + 20 * cos(time * 7)))
+            if report % 200 == 0 { app.mouse.click() }
+            if report % 310 == 0 { app.mouse.scroll(1) }
+            app.time.run(for: 1.0 / 250)
+        }
+        try expect(app.engine.hatchlings == 1, "the egg has not hatched \(app.time.now - laid) s later")
+        try expect(app.shown.count(where: \.hasVisiblePixels) >= 2, "the hatchling is not there")
+        try expect(!app.engine.hasEgg, "the shell is still there")
+        try expect(app.time.now - laid > 5, "hatched after only \(app.time.now - laid) s")
+    }
+
     static func family(_ core: any Sim.Type) throws {
         WatchedSim.core = core
         let app = PretendApp(core: WatchedSim.self, desktop: DesktopSpace(oneScreen.facts))

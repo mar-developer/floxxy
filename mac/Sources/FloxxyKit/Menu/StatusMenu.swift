@@ -8,6 +8,7 @@ public struct MenuState: Equatable {
     public var size: Size
     public var isPaused: Bool
     public var hotKeyWorks: Bool
+    public var inScreenshots: Bool
     public var login: LoginItemState
 }
 
@@ -20,6 +21,7 @@ public protocol MenuActions: AnyObject {
     func openPicker()
     func setSize(_ size: Size)
     func togglePause()
+    func setInScreenshots(_ on: Bool)
     func toggleStartAtLogin()
     func openAbout()
     func quit()
@@ -40,6 +42,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     let sounds: SwitchRow
     let volume = VolumeRow()
     let size: SizeRow
+    let screenshots: SwitchRow
     let login: SwitchRow
     private let picker = NSMenuItem()
     private let pause = NSMenuItem()
@@ -54,6 +57,10 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
             refresh()
         }
         size = SizeRow { actions.setSize($0) }
+        screenshots = SwitchRow("Show in screenshots", options: options) {
+            actions.setInScreenshots(!actions.menuState.inScreenshots)
+            refresh()
+        }
         login = SwitchRow("Start at login", options: options) {
             actions.toggleStartAtLogin()
             refresh()
@@ -79,7 +86,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         menu.items = [
             item("Sounds", sounds), item("Volume", volume), .separator(),
             picker, item("Size", size), pause,
-            item("Start at login", login), .separator(), about, quit,
+            item("Show in screenshots", screenshots), item("Start at login", login), .separator(), about, quit,
         ]
     }
 
@@ -114,6 +121,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         for row in rows { row.isBesideTick = state.isPaused }
         pause.keyEquivalent = state.hotKeyWorks ? String(hotKey.letter) : ""
         pause.keyEquivalentModifierMask = [.control, .option, .command]
+        screenshots.show(state.inScreenshots)
         // While macOS waits for the user to allow it, it is not on yet.
         login.show(state.login == .on)
     }
@@ -128,7 +136,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
 
     public func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) { highlight(item) }
 
-    private var rows: [MenuRow] { [sounds, volume, size, login] }
+    private var rows: [MenuRow] { [sounds, volume, size, screenshots, login] }
 
     private func highlight(_ item: NSMenuItem?) {
         for row in rows {

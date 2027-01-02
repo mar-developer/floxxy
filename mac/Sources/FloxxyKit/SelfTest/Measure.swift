@@ -19,6 +19,7 @@ enum Measure {
         }
         func place(frame: CGRect, picture: CGRect) { layer.frame = picture }
         func stack(behind window: Int?) {}
+        func show(inScreenshots: Bool) {}
         func remove() {}
     }
 

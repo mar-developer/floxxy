@@ -10,6 +10,9 @@ public protocol PictureSurface: AnyObject {
     /// Puts it right behind the window with this number, or in front of
     /// everything if there is none. Shows it if it was not on screen yet.
     func stack(behind window: Int?)
+    /// Whether screenshots and recordings show it too. Asked before it is
+    /// first stacked, so it is never in one by accident.
+    func show(inScreenshots: Bool)
     func remove()
 }
 
@@ -28,6 +31,14 @@ public final class PictureBoard {
     /// any: the chicken must not hide the chickens in the picker. Asked once
     /// for all the pictures that touch each other. Nil while there is no window.
     public var windowInFront: ((_ places: [CGRect]) -> Int?)?
+
+    /// Whether screenshots and recordings show the pictures.
+    public var inScreenshots = false {
+        didSet {
+            guard inScreenshots != oldValue else { return }
+            entries.values.forEach { $0.surface.show(inScreenshots: inScreenshots) }
+        }
+    }
 
     /// Where the largest picture is, in the core's coordinates.
     public private(set) var largest: Rect?
@@ -136,6 +147,7 @@ public final class PictureBoard {
     private func show(_ picture: Picture, in space: DesktopSpace) {
         let known = entries[picture.id]
         var entry = known ?? Entry(surface: makeSurface())
+        if known == nil { entry.surface.show(inScreenshots: inScreenshots) }
         // A new surface is empty, so it needs the pixels even when the core
         // says they are the same as before. That happens after a pause.
         if picture.changed || known == nil {
