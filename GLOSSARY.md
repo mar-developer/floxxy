@@ -55,7 +55,7 @@ What a chicken does when left alone, in order: looks around, forages, settles do
 _Avoid_: Idle, AFK, nap
 
 **Egg**:
-What a hen lays after a long rest. It sits where she laid it, then hatches.
+What a hen lays after a long rest. It sits where she laid it, then hatches, sooner once she has left it.
 _Avoid_: Drop, item, collectible
 
 **Hatchling**:

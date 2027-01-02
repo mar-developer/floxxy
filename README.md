@@ -15,7 +15,7 @@ Floxxy is a passion project by [reymar.app](https://reymar.app). This is the fir
 - Move, and she runs after your pointer. Move fast, and she flies.
 - There are twelve chickens to pick from: hens, roosters and chicks, in four breeds.
 - Stop for a while and she settles down. A rooster dozes off, then wakes with a crow.
-- Leave a hen alone for a minute and she lays an egg. A minute later it hatches. She can raise up to three chicks, and they follow her everywhere.
+- Leave a hen alone for a minute and she lays an egg. A minute later it hatches, or a few seconds after she runs off. She can raise up to three chicks, and they follow her everywhere.
 - She never gets in your way: your clicks go straight through her.
 
 ## The web page
