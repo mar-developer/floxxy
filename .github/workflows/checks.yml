@@ -147,9 +147,10 @@ jobs:
     env:
       # Keep target flags off host build scripts and procedural macros.
       CARGO_BUILD_TARGET: x86_64-pc-windows-msvc
-      PACKAGE_NAME: Placeholder.Floxxy
-      PUBLISHER: CN=Placeholder
-      PUBLISHER_DISPLAY_NAME: Placeholder
+      # The identity Partner Center gave Floxxy. Every Store package shows it.
+      PACKAGE_NAME: ReymarEnteria.Floxxy
+      PUBLISHER: CN=D1DA1FAF-427C-4346-A422-8CF4AB2D8B13
+      PUBLISHER_DISPLAY_NAME: Reymar Enteria
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
