@@ -8,7 +8,7 @@ const parts = [
   ['What it reads on your computer',
     'To chase your pointer, Floxxy reads where it is and when you click or scroll. It also checks where your windows are, so your chicken shows up in front of the right ones. It uses this in the moment and doesn’t save it or send it anywhere. It doesn’t read what you type or what is in your windows.'],
   ['What it saves',
-    'Your chicken, its size, the sound settings and whether Floxxy opens when you log in. They stay on your computer.'],
+    'Your chicken, its size, the sound settings, whether it shows in screenshots and whether Floxxy opens when you log in. They stay on your computer.'],
   ['The stores',
     'If you buy Floxxy from the Mac App Store or the Microsoft Store, Apple or Microsoft handles the payment under its own privacy policy. We never see your card.'],
   ['This website',
