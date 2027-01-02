@@ -1,12 +1,14 @@
 #!/bin/bash
-# Makes the package for the Mac App Store. It uploads nothing.
+# Makes the package for the Mac App Store. It uploads nothing unless told to.
 #
 #   scripts/package-store-mac.sh
 #       For checking only: "Floxxy Store Check", with a name and an ID of its
 #       own, in mac/build/package/Floxxy-store-CHECK-ONLY-do-not-upload.pkg.
 #
-#   scripts/package-store-mac.sh --sign-with-apple-account [--build <number>]
+#   scripts/package-store-mac.sh --sign-with-apple-account [--build <number>] [--upload]
 #       For the App Store: mac/build/package/Floxxy-App-Store.pkg.
+#       With --upload, Xcode also sends the app to App Store Connect, after the
+#       package has passed every check. It is not submitted for review.
 #
 # THE SECOND ONE CHANGES THINGS IN THE APPLE DEVELOPER ACCOUNT, so ask its owner
 # first. Xcode signs with the account in its settings and makes what is missing
@@ -47,6 +49,7 @@ for old in "$checking" "$selling"; do
 done
 
 kind=check
+upload=
 pkg=$checking
 build=
 while [ $# -gt 0 ]; do
@@ -54,6 +57,10 @@ while [ $# -gt 0 ]; do
         --sign-with-apple-account)
             kind=store
             pkg=$selling
+            shift
+            ;;
+        --upload)
+            upload=yes
             shift
             ;;
         --build)
@@ -93,7 +100,7 @@ if [ $kind = store ]; then
         || fail "this Mac is locked, and then Xcode can't sign for the App Store"
     identity=$(find_identity)
 else
-    [ -z "$build" ] || fail "--build is only for the App Store"
+    [ -z "$build$upload" ] || fail "--build and --upload are only for the App Store"
 fi
 
 step "Building the store copy"
@@ -273,9 +280,22 @@ packed_number=$(plutil -extract CFBundleVersion raw "$packed/Contents/Info.plist
 [ "$packed_number" = "$number" ] || fail "the app has the wrong build number: $packed_number instead of $number"
 mv "$made" "$pkg"
 
+sent="Nothing was uploaded."
+if [ -n "$upload" ]; then
+    step "Sending it to App Store Connect"
+    # Xcode signs the same archive again on its way out.
+    [ "$(bare "$archive/Products/Applications/Floxxy.app")" = "$tested" ] || fail "the archive is not what was tested"
+    plutil -replace destination -string upload "$work/options.plist"
+    xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$work/options.plist" \
+        -exportPath "$work/upload" -allowProvisioningUpdates > "$work/upload.log" 2>&1 \
+        || { tail -30 "$work/upload.log" >&2; fail "Xcode could not upload it"; }
+    grep -E 'Upload|Progress|SUCCEEDED' "$work/upload.log" | tail -4 || true
+    sent="It was uploaded, not submitted."
+fi
+
 echo
 if [ $kind = store ]; then
-    echo "FOR THE APP STORE: signed by team $team. Nothing was uploaded."
+    echo "FOR THE APP STORE: signed by team $team. $sent"
     echo "Profile: $(in_profile Name), until $(in_profile ExpirationDate)"
 else
     echo "FOR CHECKING ONLY: signed by nobody, with an ID of its own. Don't upload it."
