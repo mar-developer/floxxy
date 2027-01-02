@@ -150,11 +150,15 @@ for option in --diagnostics --owner-lock --measure; do
 done
 
 # The SHA-256 of an app's program without its signature. Every call works on a copy
-# of its own, and it fails if any step does.
+# of its own, and it fails if any step does. The program also notes how much room
+# its signature takes, and Apple's is larger than the one it was tested with, so
+# both get the same small one before it is taken off.
 bare() {
     local copy
     copy=$(mktemp "$work/bare.XXXXXX") \
         && cp "$1/Contents/MacOS/Floxxy" "$copy" \
+        && codesign --remove-signature "$copy" \
+        && codesign --force --sign - --identifier compare "$copy" 2> /dev/null \
         && codesign --remove-signature "$copy" \
         && shasum -a 256 < "$copy"
 }
