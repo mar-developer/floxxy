@@ -196,10 +196,7 @@ impl Sim {
         if let Some(egg) = &mut self.egg {
             let waiting = egg.age < egg.hatch;
             if waiting {
-                egg.watch(
-                    pose.position,
-                    height(egg.hen) * desktop.place(egg.position()).units,
-                );
+                egg.watch(pose.position, height(egg.hen), &desktop);
             }
             egg.age += f64::from(input.dt);
             if waiting && egg.age >= egg.hatch {

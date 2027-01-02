@@ -108,9 +108,14 @@ impl Egg {
     }
 
     /// Nobody waits beside an egg once the hen has gone, so it hatches soon and
-    /// the hatchling can go after her. `span` is her length.
-    pub fn watch(&mut self, hen: Point, span: f32) {
-        let far = |p| hen.minus(p).length() > LEAVE * span;
+    /// the hatchling can go after her. `size` is her length in points. Both
+    /// places count where they are drawn, at the scale there: the screens may
+    /// differ, and one may be gone.
+    pub fn watch(&mut self, hen: Point, size: f32, desktop: &Desktop) {
+        let far = |p| {
+            let place = desktop.place(p);
+            hen.minus(place.position).length() > LEAVE * size * place.units
+        };
         let soon = self.age + f64::from(LEFT_ALONE);
         if soon < self.hatch && far(self.nest) && far(self.resting_place()) {
             self.hatch = soon;
