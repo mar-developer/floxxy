@@ -42,7 +42,7 @@ The top of the script says where the two come from. It never asks for a password
 
 ## Package for the Mac App Store
 
-`../scripts/package-store-mac.sh` builds the same app with the `APP_STORE` switch and puts it in a `.pkg`. It uploads nothing. The result is in `build/package`.
+`../scripts/package-store-mac.sh` builds the same app with the `APP_STORE` switch and puts it in a `.pkg`. It uploads nothing unless you add `--upload`. The result is in `build/package`.
 
 | How it is run | What it makes |
 | --- | --- |

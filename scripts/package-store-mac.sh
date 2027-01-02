@@ -133,6 +133,7 @@ check_app() {
     words=$(find "$app" -type f -exec strings -a {} +)
     ! grep -qi 'github' <<< "$words" || fail "the app mentions GitHub, where the free copy is"
     ! grep -q "$HOME" <<< "$words" || fail "the app names a folder of this Mac"
+    ! grep -qx 'https://floxxy.reymar.app/*' <<< "$words" || fail "the app links to the website, where the free copy is"
     grep -qx 'https://floxxy.reymar.app/privacy' <<< "$words" || fail "the app has no link to the privacy page"
 }
 

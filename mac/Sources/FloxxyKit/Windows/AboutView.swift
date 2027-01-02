@@ -1,10 +1,11 @@
 import SwiftUI
 
 enum Links {
-    static let page = URL(string: "https://floxxy.reymar.app")!
     static let privacy = URL(string: "https://floxxy.reymar.app/privacy")!
-    // The App Store updates its own copy, and the releases are the free one.
+    // The App Store updates its own copy. The website offers the free one and a
+    // coffee, which Apple doesn't want a paid app to lead to.
     #if !APP_STORE
+        static let page = URL(string: "https://floxxy.reymar.app")!
         static let releases = URL(string: "https://github.com/mar-developer/floxxy/releases")!
     #endif
 }
@@ -34,8 +35,8 @@ struct AboutView: View {
                 .padding(.top, 3)
             Text("Made by reymar.app").padding(.top, 12).padding(.bottom, 16)
             VStack(spacing: 8) {
-                Button("floxxy.reymar.app") { open(Links.page) }
                 #if !APP_STORE
+                    Button("floxxy.reymar.app") { open(Links.page) }
                     Button("Check for updates") { open(Links.releases) }
                 #endif
                 Button("Privacy") { open(Links.privacy) }
