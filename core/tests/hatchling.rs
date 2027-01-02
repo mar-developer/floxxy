@@ -125,6 +125,51 @@ fn an_egg_stays_where_it_rolled_even_when_the_hen_leaves() {
     assert!(sim.animations().nth(1).unwrap().position.x > 1650.);
 }
 
+#[test]
+fn an_egg_hatches_on_time_however_busy_the_hen_is() {
+    for info in Sim::catalog().iter().filter(|i| i.body == Body::Hen) {
+        let mut sim = Sim::new(Config::default());
+        sim.set_chicken(info.id);
+        wait(&mut sim, 590);
+        while sim.picture_count() == 1 {
+            wait(&mut sim, 1);
+        }
+        let egg = sim.picture(1).id;
+        let (mut flew, mut startled) = (false, false);
+        // For a whole minute, sweep far enough to make her fly, then shake the
+        // pointer once she has caught up. Click and scroll throughout.
+        for tick in 0..3600_u16 {
+            let time = f32::from(tick) / 60.;
+            assert_eq!(sim.animations().len(), 1, "{} at {time} s", info.name);
+            assert_eq!(picture(&sim, egg).id, egg);
+            let (x, y) = if tick % 600 < 300 {
+                (900. * libm::sinf(time * 2.), 400. * libm::cosf(time * 3.))
+            } else if tick % 600 < 480 {
+                (0., 0.)
+            } else {
+                (if tick / 6 % 2 == 0 { 100. } else { -100. }, 0.)
+            };
+            sim.step(&Input {
+                dt: 1. / 60.,
+                pointer: Point { x, y },
+                pressed: Buttons(if tick % 45 == 0 { Buttons::LEFT } else { 0 }),
+                scroll: if tick % 90 == 0 { 1. } else { 0. },
+                ..Input::default()
+            });
+            let hen = sim.animations().next().unwrap().behaviour;
+            flew |= hen == Fly;
+            startled |= hen == Startle;
+        }
+        assert!(flew, "{} never flew", info.name);
+        assert!(startled, "{} was never startled", info.name);
+        sim.step(&Input {
+            dt: 1. / 60.,
+            ..Input::default()
+        });
+        assert_eq!(sim.animations().len(), 2, "{}", info.name);
+    }
+}
+
 fn distance(a: Point, b: Point) -> f32 {
     libm::hypotf(a.x - b.x, a.y - b.y)
 }
