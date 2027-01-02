@@ -44,6 +44,8 @@ jobs:
           cargo fmt -p floxxy-windows --check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --locked -p floxxy-windows --features desktop-tests --all-targets -- -D warnings
       - name: Test the pictures as they are built for release
         run: cargo test --release -p floxxy-core --test pictures
       - name: Check that the approved checksums are untouched
@@ -137,3 +139,101 @@ jobs:
           path: windows-results/
           retention-days: 14
           if-no-files-found: warn
+
+  store:
+    name: Microsoft Store
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      # Keep target flags off host build scripts and procedural macros.
+      CARGO_BUILD_TARGET: x86_64-pc-windows-msvc
+      PACKAGE_NAME: Placeholder.Floxxy
+      PUBLISHER: CN=Placeholder
+      PUBLISHER_DISPLAY_NAME: Placeholder
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust
+        run: |
+          rustup toolchain install --no-self-update
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup component add rustfmt clippy
+      - name: Build the unsigned x64 MSIX
+        run: .\windows\store\Build.ps1 -PackageName $env:PACKAGE_NAME -Publisher $env:PUBLISHER -PublisherDisplayName $env:PUBLISHER_DISPLAY_NAME
+      - name: Save the unsigned Store package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Floxxy-MSIX-x64
+          path: target/store/Floxxy-x64.msix
+          retention-days: 14
+          if-no-files-found: error
+      - name: Build a separate MSIX for the installed self-test
+        run: .\windows\store\Build.ps1 -PackageName $env:PACKAGE_NAME -Publisher $env:PUBLISHER -PublisherDisplayName $env:PUBLISHER_DISPLAY_NAME -Instrumented
+      - name: Set the free installer build flags for coexistence tests
+        run: |
+          "RUSTFLAGS=-C target-feature=+crt-static --remap-path-prefix=$env:USERPROFILE=/build --remap-path-prefix=$env:GITHUB_WORKSPACE=/src" >> $env:GITHUB_ENV
+      - name: Build the free installer and desktop driver for coexistence tests
+        run: |
+          cargo build --release --locked -p floxxy-windows
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path target/pc
+          Copy-Item target/x86_64-pc-windows-msvc/release/floxxy-windows.exe target/pc/Floxxy.exe
+          Copy-Item sounds/*.wav target/pc/
+          $version = (Get-Item target/pc/Floxxy.exe).VersionInfo.ProductVersion
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" windows\Floxxy.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /out:target\Desktop.exe /reference:System.Windows.Forms.dll /reference:Accessibility.dll /reference:System.Drawing.dll windows\tests\Desktop.cs
+      # The installer upgrade fixture predates the public v0.1.0 tag.
+      # Exercise both implementations of the free app's host window.
+      - name: Check out the free upgrade fixture for takeover tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 67e38d7e14972b95abba01101df7f8bd107c25f8
+          path: target/previous
+      - name: Check out the released v0.1.0 for takeover tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 9b751cd804e1e49b98c3dcc45baa22b4f94ae5a6
+          path: target/released
+      - name: Build both historical free installers in isolation
+        run: |
+          foreach ($source in 'target/previous', 'target/released') {
+            Push-Location $source
+            try {
+              cargo build --release --locked -p floxxy-windows
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              New-Item -ItemType Directory -Path target/pc
+              Copy-Item target/x86_64-pc-windows-msvc/release/floxxy-windows.exe target/pc/Floxxy.exe
+              Copy-Item sounds/*.wav target/pc/
+              if (Test-Path windows/notices.py) {
+                python windows/notices.py
+                if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              }
+              $version = (Get-Item target/pc/Floxxy.exe).VersionInfo.ProductVersion
+              if ($version -ne '0.1.0') { throw "Unexpected previous version $version" }
+              & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" windows\Floxxy.iss
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            } finally { Pop-Location }
+          }
+      - name: Sign temporary copies, install, test both apps, certify and uninstall
+        shell: powershell
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: .\windows\tests\Store.ps1
+      - name: Save Store desktop evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-desktop
+          path: windows-results/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Test and lint the Store build
+        if: always()
+        run: |
+          cargo test --locked -p floxxy-windows --features store
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --locked -p floxxy-windows --features store --all-targets -- -D warnings

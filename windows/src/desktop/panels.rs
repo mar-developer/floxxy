@@ -22,6 +22,14 @@ const TITLE: f32 = 32.;
 const ROW: f32 = 124.;
 const COL: f32 = 108.;
 
+fn startup_y() -> f32 {
+    if display::can_exclude_from_capture() {
+        213.
+    } else {
+        179.
+    }
+}
+
 struct Control {
     id: u16,
     window: HWND,
@@ -196,7 +204,7 @@ impl Panel {
     fn add(&mut self, id: u16, label: &str, r: BoxF) -> Result<()> {
         let (class, style) = match id {
             SLIDER => (TRACKBAR_CLASSW, 0),
-            SOUNDS | PAUSE | STARTUP => (w!("BUTTON"), BS_CHECKBOX),
+            SOUNDS | PAUSE | SCREENSHOTS | STARTUP => (w!("BUTTON"), BS_CHECKBOX),
             SMALL | MEDIUM | LARGE | CHICKEN.. => (w!("BUTTON"), BS_RADIOBUTTON),
             _ => (w!("BUTTON"), BS_PUSHBUTTON),
         };
@@ -263,16 +271,13 @@ impl Panel {
                 }
             }
             ABOUT => {
-                self.add(
-                    SITE,
-                    "floxxy.reymar.app",
-                    rect(22., TITLE + 196., 242., 32.),
-                )?;
-                self.add(
-                    RELEASES,
-                    "Check for updates",
-                    rect(22., TITLE + 236., 242., 32.),
-                )?;
+                for (row, &(id, name, _)) in LINKS.iter().enumerate() {
+                    self.add(
+                        id,
+                        name,
+                        rect(22., TITLE + 196. + 40. * row as f32, 242., 32.),
+                    )?;
+                }
             }
             _ => {
                 self.add(SOUNDS, "Sounds", rect(6., 6., 250., 34.))?;
@@ -286,9 +291,17 @@ impl Panel {
                     )?;
                 }
                 self.add(PAUSE, "Pause", rect(6., 145., 250., 34.))?;
-                self.add(STARTUP, "Start with Windows", rect(6., 179., 250., 34.))?;
-                self.add(ABOUT, "About Floxxy", rect(6., 224., 250., 34.))?;
-                self.add(QUIT, "Quit", rect(6., 258., 250., 34.))?;
+                if display::can_exclude_from_capture() {
+                    self.add(
+                        SCREENSHOTS,
+                        "Show in screenshots",
+                        rect(6., 179., 250., 34.),
+                    )?;
+                }
+                let y = startup_y();
+                self.add(STARTUP, "Start with Windows", rect(6., y, 250., 34.))?;
+                self.add(ABOUT, "About Floxxy", rect(6., y + 45., 250., 34.))?;
+                self.add(QUIT, "Quit", rect(6., y + 79., 250., 34.))?;
             }
         }
         if self.kind != PANEL {
@@ -305,6 +318,7 @@ impl Panel {
             let checked = match c.id {
                 SOUNDS => s.sounds,
                 PAUSE => s.paused,
+                SCREENSHOTS => s.screenshots,
                 STARTUP => s.startup,
                 SMALL => s.size == Size::Small,
                 MEDIUM => s.size == Size::Medium,
@@ -357,8 +371,8 @@ impl Panel {
     fn dimensions(&self) -> (f32, f32) {
         match self.kind {
             PICK => (478., TITLE + 38. + ROW * self.grid.breeds.len() as f32),
-            ABOUT => (286., TITLE + 288.),
-            _ => (262., 298.),
+            ABOUT => (286., TITLE + 208. + 40. * LINKS.len() as f32),
+            _ => (262., startup_y() + 119.),
         }
     }
     pub fn layout(&mut self, center: bool, s: &Settings) -> Result<()> {

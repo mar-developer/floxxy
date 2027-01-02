@@ -8,12 +8,27 @@ pub const STARTUP: u16 = 13;
 pub const ABOUT: u16 = 14;
 pub const QUIT: u16 = 15;
 pub const SITE: u16 = 16;
+pub const PRIVACY: u16 = 18;
+#[cfg(not(feature = "store"))]
 pub const RELEASES: u16 = 17;
+pub const SCREENSHOTS: u16 = 19;
 pub const SMALL: u16 = 20;
 pub const MEDIUM: u16 = 21;
 pub const LARGE: u16 = 22;
 pub const VOLUME: u16 = 100;
 pub const CHICKEN: u16 = 300;
+
+// Use the same order and names for drawing, keyboard navigation and accessibility.
+pub const LINKS: &[(u16, &str, PCWSTR)] = &[
+    (SITE, "floxxy.reymar.app", w!("https://floxxy.reymar.app")),
+    (PRIVACY, "Privacy", w!("https://floxxy.reymar.app/privacy")),
+    #[cfg(not(feature = "store"))]
+    (
+        RELEASES,
+        "Check for updates",
+        w!("https://github.com/mar-developer/floxxy/releases"),
+    ),
+];
 
 pub const RETRY_TRAY: usize = 42;
 pub struct Tray(NOTIFYICONDATAW);

@@ -55,6 +55,7 @@ static class Desktop {
     [DllImport("kernel32.dll")] static extern bool QueryProcessCycleTime(IntPtr process,out ulong cycles);
     [DllImport(User)] static extern bool GetWindowRect(IntPtr h,out Rectangle rect);
     [DllImport(User)] static extern int GetWindowLong(IntPtr h,int index);
+    [DllImport(User,SetLastError=true)] static extern bool GetWindowDisplayAffinity(IntPtr h,out uint affinity);
     [DllImport(User)] static extern bool IsWindowVisible(IntPtr h);
     [DllImport(User)] static extern int RegisterWindowMessage(string name);
     [DllImport(User)] static extern IntPtr GetDlgItem(IntPtr h,int id);
@@ -124,10 +125,10 @@ static class Desktop {
         image.Save(Output+"/"+name+".png",ImageFormat.Png);
         return image;
     }
-    static void Start(bool trace) {
+    static void Start(bool trace,bool isolated=true) {
         var info=new ProcessStartInfo(exe,trace?"--test-output "+Output:"");
         info.UseShellExecute=false;
-        info.EnvironmentVariables["LOCALAPPDATA"]=Path.GetFullPath(Output+"/profile");
+        if (isolated) info.EnvironmentVariables["LOCALAPPDATA"]=Path.GetFullPath(Output+"/profile");
         app=Process.Start(info);
         Wait(Visible,"a visible picture");
         int style=GetWindowLong(Window("Picture"),-20);
@@ -135,8 +136,8 @@ static class Desktop {
         Require((style&required)==required,"Missing layered, transparent, no-activate, tool or topmost style");
         Log("Started process "+app.Id+" with picture extended style 0x"+style.ToString("X"));
     }
-    static void Reopen() {
-        using(var duplicate=Process.Start(exe)) {
+    static void Reopen(string other=null) {
+        using(var duplicate=Process.Start(new ProcessStartInfo(other??exe){UseShellExecute=false})) {
             Require(duplicate.WaitForExit(3000) && duplicate.ExitCode==0 && !app.HasExited,"Second instance did not yield");
         }
         Wait(()=>Visible() && IsWindowVisible(Window("Panel")) && GetDlgItem(Window("Panel"),300)!=IntPtr.Zero,
@@ -163,6 +164,34 @@ static class Desktop {
         Require(PostMessage(Window("Host"),0x8002,new IntPtr(enabled?1:0),IntPtr.Zero),"Frame hold failed");
         Wait(()=>File.Exists(Output+"/holding")==enabled,"frame hold acknowledgement");
     }
+    static uint Affinity(IntPtr window) {
+        uint value;
+        Require(GetWindowDisplayAffinity(window,out value),"GetWindowDisplayAffinity failed: "+Marshal.GetLastWin32Error());
+        return value;
+    }
+    static void CheckExcluded(int left,int top,int w,int h) {
+        var picture=Window("Picture");
+        Rectangle r;
+        Require(IsWindowVisible(picture) && GetWindowLong(picture,-21)>0,"No visible, uploaded picture");
+        Require(GetWindowRect(picture,out r) && r.X==left && r.Y==top && r.Width==left+w && r.Height==top+h,
+                "Held window does not match the reference frame");
+        uint affinity=Affinity(picture);
+        Log("Visible layered picture, default affinity 0x"+affinity.ToString("X"));
+        using(var image=Shot("screenshots-off")) {
+            Require(affinity==0x11,"Expected WDA_EXCLUDEFROMCAPTURE");
+            for(int j=0;j<h;++j) for(int i=0;i<w;++i) {
+                Color c=image.GetPixel(left+i,top+j);
+                Require(c.ToArgb()==Paper.ToArgb(),"Expected background under excluded picture, got "+c);
+            }
+        }
+        Log("Only background in the entire "+w+"x"+h+" picture rectangle");
+        // Keep this frame frozen. The regular pixel comparison below must
+        // now see the same chicken on the same window, without a redraw.
+        Command(19);
+        Wait(()=>Affinity(picture)==0,"WDA_NONE after opting in");
+        Pump(200);
+        Require(Window("Picture")==picture && Visible(),"Toggling screenshots replaced or hid the picture");
+    }
     static Point covered;
     static Point CheckPicture(int x,int y,string name) {
         var timer=Stopwatch.StartNew();
@@ -181,6 +210,8 @@ static class Desktop {
         int left=int.Parse(frame[0]),top=int.Parse(frame[1]),w=int.Parse(frame[2]),h=int.Parse(frame[3]);
         byte[] pixels=File.ReadAllBytes(Output+"/picture.bgra");
         Require(pixels.Length==w*h*4,"Bad reference dimensions");
+        if(name=="first") CheckExcluded(left,top,w,h);
+        Require(Affinity(Window("Picture"))==0,"Picture excluded after opting in");
         int opaque=0,clear=0,best=int.MaxValue;
         using (var image=Shot(name)) {
             for(int j=0;j<h;++j) for(int i=0;i<w;++i) {
@@ -204,6 +235,138 @@ static class Desktop {
         Log(name+" matched "+w+"x"+h+" at "+left+","+top+" ("+opaque+" opaque and "+clear+" clear), pointer "+x+","+y);
         return new Point(left,top);
     }
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]
+    static extern int GetPackageFullName(IntPtr process,ref int length,StringBuilder name);
+
+    // Drive the normal menu commands, then verify what the native controls
+    // actually expose to a user. No test switches in either production app.
+    static void CheckSelection(int chicken,int sizeId,string name,bool change=false) {
+        OpenTray();
+        if(change) Command(sizeId);
+        Wait(()=>Checked(sizeId),"size "+sizeId);
+        Command(11);
+        Wait(()=>GetDlgItem(Window("Panel"),chicken)!=IntPtr.Zero,"chicken picker");
+        CheckName(chicken,name);
+        if(change) Command(chicken);
+        Wait(()=>Checked(chicken),"selected "+name);
+        Command(33);
+        Wait(()=>Window("Panel")==IntPtr.Zero,"close picker");
+        Log("Confirmed "+name+" and "+new[]{"Small","Medium","Large"}[sizeId-20]);
+    }
+
+    static void CheckStore(string expected) {
+        int length=512;
+        var name=new StringBuilder(length);
+        Require(GetPackageFullName(app.Handle,ref length,name)==0 && name.ToString()==expected,
+                "Missing package identity: "+name);
+        var copies=Process.GetProcessesByName("Floxxy");
+        try {
+            Require(copies.Length==1 && copies[0].Id==app.Id,"Expected exactly one Floxxy");
+        } finally {
+            foreach(var copy in copies) copy.Dispose();
+        }
+        Log("Only running copy: "+name);
+    }
+
+    static void StoreTest(string[] args) {
+        Move(90,640); Pump(200);
+        if(args[1]=="store-slow-exit") {
+            using(var host=Process.Start(new ProcessStartInfo(args[2]){UseShellExecute=false})) {
+                app=host;
+                Wait(()=>Window("Host")!=IntPtr.Zero,"slow free host");
+                var timer=Stopwatch.StartNew();
+                Start(false,false);
+                Require(host.HasExited && host.ExitCode==0 && timer.ElapsedMilliseconds>=2900,
+                        "Store did not wait for the slow host");
+                Log("Store picture appeared after the three-second quit in "+timer.ElapsedMilliseconds+" ms");
+            }
+            CheckStore(args[3]);
+            Stop(false);
+            return;
+        }
+        if(args[1]=="store-fallback") {
+            exe=args[2];
+            Start(false,false);
+            Reopen(args[0]);
+            Stop(false);
+            return;
+        }
+        if(args[1]=="store-takeover") {
+            exe=args[2];
+            Start(false,false);
+            CheckSelection(300,21,"Ruby");
+            CheckSelection(301,22,"Rusty",true);
+            using(var free=app) {
+                exe=args[0];
+                Start(false,false);
+                Require(free.HasExited && free.ExitCode==0,"Free copy did not quit normally");
+                Log("Free PID "+free.Id+" exited normally before the Store picture appeared");
+            }
+            CheckStore(args[3]);
+            CheckSelection(301,22,"Rusty");
+            Reopen(); // Store over Store keeps the original process.
+            CheckStore(args[3]);
+            Stop(false);
+            return;
+        }
+        Start(false,false);
+        CheckStore(args[3]);
+        if(args[1]=="store-blocked") {
+            OpenTray();
+            Require(Checked(21),"Expected default Medium after import failed");
+            Stop(false);
+            return;
+        }
+        if(args[1]=="store-import") {
+            Require(Affinity(Window("Picture"))==0,"Store did not import the screenshot setting");
+            OpenTray();
+            CheckName(19,"Show in screenshots");
+            Require(Checked(19),"Imported switch is off");
+            Command(33);
+            Wait(()=>Window("Panel")==IntPtr.Zero,"close Store menu");
+        }
+        if(args[1]=="store-migrated" || args[1]=="store-import") {
+            CheckSelection(301,22,"Rusty");
+            Stop(false);
+            return;
+        }
+        if(args[1]=="store-alone") {
+            CheckSelection(302,20,"Penny");
+            Stop(false);
+            return;
+        }
+        Require(args[1]=="store","Unexpected Store test mode");
+        Reopen(args[2]);
+        CheckStore(args[3]);
+        OpenTray();
+        CheckName(13,"Start with Windows");
+        CheckName(19,"Show in screenshots");
+        Require(!Checked(19) && Affinity(Window("Picture"))==0x11,"Old free profile did not default to exclusion");
+        Command(19);
+        Wait(()=>Checked(19) && Affinity(Window("Picture"))==0,"include Store pictures");
+        Require(!Checked(13),"Store startup unexpectedly enabled");
+        Require(Checked(22),"Wrong size after migration");
+        Command(302);
+        Command(20);
+        Wait(()=>Checked(20),"Store size change");
+        Command(14);
+        Wait(()=>GetDlgItem(Window("Panel"),18)!=IntPtr.Zero,"Privacy in About");
+        Pump(500);
+        CheckName(16,"floxxy.reymar.app");CheckName(18,"Privacy");
+        Require(GetDlgItem(Window("Panel"),17)==IntPtr.Zero,"Store has an update link");
+        CheckCaption("store-about");
+        Command(33); Wait(()=>Window("Panel")==IntPtr.Zero,"close About");
+        OpenTray();
+        Command(13); Wait(()=>Checked(13),"enable StartupTask");
+        Stop(false);
+        Start(false,false);
+        OpenTray(); Require(Checked(13),"StartupTask did not stay enabled");
+        Require(Checked(19) && Affinity(Window("Picture"))==0,"Store did not remember screenshots");
+        Command(13); Wait(()=>!Checked(13),"disable StartupTask");
+        Log("StartupTask off by default, enabled across restart, then disabled");
+        Stop(false);
+    }
+
     static void ScreenTest() {
         int y=size.Height/2,x=size.Width*2/3;
         string preferences=Output+"/profile/Floxxy/settings.txt";
@@ -249,6 +412,7 @@ static class Desktop {
         Log("Raw input recorded left down and +1 wheel notch");
         Hotkey(); Wait(()=>!Visible(),"pause hotkey");
         Hotkey(); Wait(Visible,"resume hotkey");
+        Require(Affinity(Window("Picture"))==0,"Resumed picture ignored screenshot setting");
         Log("Ctrl+Alt+Shift+F removed and restored the picture");
         Move(80,size.Height-100); Pump(750);
         // Send the shell's context-menu notification to the tray callback.
@@ -272,7 +436,7 @@ static class Desktop {
         ControlsTest();
         Command(14); Wait(()=>IsWindowVisible(Window("Panel")),"About");
         Pump(300); Shot("about").Dispose();
-        CheckName(16,"floxxy.reymar.app");CheckName(17,"Check for updates");
+        CheckName(16,"floxxy.reymar.app");CheckName(18,"Privacy");CheckName(17,"Check for updates");
         Point close=Midpoint(33);
         Move(close.X,close.Y);Pump(180);
         Send(new Input{flags=2});Pump(100);
@@ -290,6 +454,7 @@ static class Desktop {
         Log("Close button stayed responsive and Quit saved pending slider volume");
         Shot("quit").Dispose();
         Start(false);
+        Require(Affinity(Window("Picture"))==0,"Free copy did not remember screenshots");
         Hotkey(); Wait(()=>!Visible(),"pause before second launch");
         Reopen();
         Command(12); Wait(()=>!Visible(),"pause before quitting");
@@ -375,6 +540,19 @@ static class Desktop {
         Log("Tray remained dismissed after focus loss and second click");
         OpenTray();
         CheckName(32,"Volume");CheckName(10,"Sounds");CheckName(13,"Start with Windows");
+        CheckName(19,"Show in screenshots");
+        Require(Checked(19),"Screenshot switch is off");
+        Point toggle=Midpoint(19);
+        Move(toggle.X,toggle.Y);Pump(120);
+        Send(new Input{flags=2},new Input{flags=4});
+        Wait(()=>!Checked(19) && Affinity(Window("Picture"))==0x11,"exclude pictures on click");
+        Pump(300);
+        using(var menu=Shot("menu-default")) {
+            Point sound=Midpoint(10);
+            Require(menu.GetPixel(sound.X,sound.Y).ToArgb()!=Paper.ToArgb(),"Tray menu excluded");
+        }
+        Send(new Input{flags=2},new Input{flags=4});
+        Wait(()=>Checked(19) && Affinity(Window("Picture"))==0,"include pictures on click");
         Point level=Midpoint(32);
         Move(level.X+50,level.Y);Pump(150);
         Send(new Input{flags=2});Pump(70);
@@ -524,7 +702,7 @@ static class Desktop {
         if (moving) Require(maxX-minX>size.Width/4,"Picture travelled "+(maxX-minX)+" pixels, expected more than "+size.Width/4);
     }
     static void EndAndCompare(string scenario,string baseline,Bitmap desktop) {
-        Require(Visible(),"No picture before kill");
+        Require(Visible() && Affinity(Window("Picture"))==0,"No capturable picture before kill");
         bool duringMatches=Snapshot("during-"+scenario)==baseline;
         Shot("before-kill-"+scenario).Dispose();
         Stop(true);
@@ -662,7 +840,8 @@ static class Desktop {
                 }
             };
             target.Show(); target.Activate(); Pump(400);
-            if (args[1]=="screen") ScreenTest(); else if(args[1]=="kill") KillTest(); else if(args[1]=="cost") ProfileCost(); else if(args[1]=="turns") ProfileTurns(); else ThemeTest(args[1]);
+            if (args[1]=="store" || args[1].StartsWith("store-",StringComparison.Ordinal)) StoreTest(args);
+            else if (args[1]=="screen") ScreenTest(); else if(args[1]=="kill") KillTest(); else if(args[1]=="cost") ProfileCost(); else if(args[1]=="turns") ProfileTurns(); else ThemeTest(args[1]);
             Log("PASS "+args[1]);
             return 0;
         } catch(Exception ex) {
