@@ -55,6 +55,7 @@ static class Desktop {
     [DllImport("kernel32.dll")] static extern bool QueryProcessCycleTime(IntPtr process,out ulong cycles);
     [DllImport(User)] static extern bool GetWindowRect(IntPtr h,out Rectangle rect);
     [DllImport(User)] static extern int GetWindowLong(IntPtr h,int index);
+    [DllImport(User,SetLastError=true)] static extern bool GetWindowDisplayAffinity(IntPtr h,out uint affinity);
     [DllImport(User)] static extern bool IsWindowVisible(IntPtr h);
     [DllImport(User)] static extern int RegisterWindowMessage(string name);
     [DllImport(User)] static extern IntPtr GetDlgItem(IntPtr h,int id);
@@ -163,6 +164,34 @@ static class Desktop {
         Require(PostMessage(Window("Host"),0x8002,new IntPtr(enabled?1:0),IntPtr.Zero),"Frame hold failed");
         Wait(()=>File.Exists(Output+"/holding")==enabled,"frame hold acknowledgement");
     }
+    static uint Affinity(IntPtr window) {
+        uint value;
+        Require(GetWindowDisplayAffinity(window,out value),"GetWindowDisplayAffinity failed: "+Marshal.GetLastWin32Error());
+        return value;
+    }
+    static void CheckExcluded(int left,int top,int w,int h) {
+        var picture=Window("Picture");
+        Rectangle r;
+        Require(IsWindowVisible(picture) && GetWindowLong(picture,-21)>0,"No visible, uploaded picture");
+        Require(GetWindowRect(picture,out r) && r.X==left && r.Y==top && r.Width==left+w && r.Height==top+h,
+                "Held window does not match the reference frame");
+        uint affinity=Affinity(picture);
+        Log("Visible layered picture, default affinity 0x"+affinity.ToString("X"));
+        using(var image=Shot("screenshots-off")) {
+            Require(affinity==0x11,"Expected WDA_EXCLUDEFROMCAPTURE");
+            for(int j=0;j<h;++j) for(int i=0;i<w;++i) {
+                Color c=image.GetPixel(left+i,top+j);
+                Require(c.ToArgb()==Paper.ToArgb(),"Expected background under excluded picture, got "+c);
+            }
+        }
+        Log("Only background in the entire "+w+"x"+h+" picture rectangle");
+        // Keep this frame frozen. The regular pixel comparison below must
+        // now see the same chicken on the same window, without a redraw.
+        Command(19);
+        Wait(()=>Affinity(picture)==0,"WDA_NONE after opting in");
+        Pump(200);
+        Require(Window("Picture")==picture && Visible(),"Toggling screenshots replaced or hid the picture");
+    }
     static Point covered;
     static Point CheckPicture(int x,int y,string name) {
         var timer=Stopwatch.StartNew();
@@ -181,6 +210,8 @@ static class Desktop {
         int left=int.Parse(frame[0]),top=int.Parse(frame[1]),w=int.Parse(frame[2]),h=int.Parse(frame[3]);
         byte[] pixels=File.ReadAllBytes(Output+"/picture.bgra");
         Require(pixels.Length==w*h*4,"Bad reference dimensions");
+        if(name=="first") CheckExcluded(left,top,w,h);
+        Require(Affinity(Window("Picture"))==0,"Picture excluded after opting in");
         int opaque=0,clear=0,best=int.MaxValue;
         using (var image=Shot(name)) {
             for(int j=0;j<h;++j) for(int i=0;i<w;++i) {
@@ -286,7 +317,15 @@ static class Desktop {
             Stop(false);
             return;
         }
-        if(args[1]=="store-migrated") {
+        if(args[1]=="store-import") {
+            Require(Affinity(Window("Picture"))==0,"Store did not import the screenshot setting");
+            OpenTray();
+            CheckName(19,"Show in screenshots");
+            Require(Checked(19),"Imported switch is off");
+            Command(33);
+            Wait(()=>Window("Panel")==IntPtr.Zero,"close Store menu");
+        }
+        if(args[1]=="store-migrated" || args[1]=="store-import") {
             CheckSelection(301,22,"Rusty");
             Stop(false);
             return;
@@ -301,6 +340,10 @@ static class Desktop {
         CheckStore(args[3]);
         OpenTray();
         CheckName(13,"Start with Windows");
+        CheckName(19,"Show in screenshots");
+        Require(!Checked(19) && Affinity(Window("Picture"))==0x11,"Old free profile did not default to exclusion");
+        Command(19);
+        Wait(()=>Checked(19) && Affinity(Window("Picture"))==0,"include Store pictures");
         Require(!Checked(13),"Store startup unexpectedly enabled");
         Require(Checked(22),"Wrong size after migration");
         Command(302);
@@ -318,6 +361,7 @@ static class Desktop {
         Stop(false);
         Start(false,false);
         OpenTray(); Require(Checked(13),"StartupTask did not stay enabled");
+        Require(Checked(19) && Affinity(Window("Picture"))==0,"Store did not remember screenshots");
         Command(13); Wait(()=>!Checked(13),"disable StartupTask");
         Log("StartupTask off by default, enabled across restart, then disabled");
         Stop(false);
@@ -368,6 +412,7 @@ static class Desktop {
         Log("Raw input recorded left down and +1 wheel notch");
         Hotkey(); Wait(()=>!Visible(),"pause hotkey");
         Hotkey(); Wait(Visible,"resume hotkey");
+        Require(Affinity(Window("Picture"))==0,"Resumed picture ignored screenshot setting");
         Log("Ctrl+Alt+Shift+F removed and restored the picture");
         Move(80,size.Height-100); Pump(750);
         // Send the shell's context-menu notification to the tray callback.
@@ -409,6 +454,7 @@ static class Desktop {
         Log("Close button stayed responsive and Quit saved pending slider volume");
         Shot("quit").Dispose();
         Start(false);
+        Require(Affinity(Window("Picture"))==0,"Free copy did not remember screenshots");
         Hotkey(); Wait(()=>!Visible(),"pause before second launch");
         Reopen();
         Command(12); Wait(()=>!Visible(),"pause before quitting");
@@ -494,6 +540,19 @@ static class Desktop {
         Log("Tray remained dismissed after focus loss and second click");
         OpenTray();
         CheckName(32,"Volume");CheckName(10,"Sounds");CheckName(13,"Start with Windows");
+        CheckName(19,"Show in screenshots");
+        Require(Checked(19),"Screenshot switch is off");
+        Point toggle=Midpoint(19);
+        Move(toggle.X,toggle.Y);Pump(120);
+        Send(new Input{flags=2},new Input{flags=4});
+        Wait(()=>!Checked(19) && Affinity(Window("Picture"))==0x11,"exclude pictures on click");
+        Pump(300);
+        using(var menu=Shot("menu-default")) {
+            Point sound=Midpoint(10);
+            Require(menu.GetPixel(sound.X,sound.Y).ToArgb()!=Paper.ToArgb(),"Tray menu excluded");
+        }
+        Send(new Input{flags=2},new Input{flags=4});
+        Wait(()=>Checked(19) && Affinity(Window("Picture"))==0,"include pictures on click");
         Point level=Midpoint(32);
         Move(level.X+50,level.Y);Pump(150);
         Send(new Input{flags=2});Pump(70);
@@ -643,7 +702,7 @@ static class Desktop {
         if (moving) Require(maxX-minX>size.Width/4,"Picture travelled "+(maxX-minX)+" pixels, expected more than "+size.Width/4);
     }
     static void EndAndCompare(string scenario,string baseline,Bitmap desktop) {
-        Require(Visible(),"No picture before kill");
+        Require(Visible() && Affinity(Window("Picture"))==0,"No capturable picture before kill");
         bool duringMatches=Snapshot("during-"+scenario)==baseline;
         Shot("before-kill-"+scenario).Dispose();
         Stop(true);

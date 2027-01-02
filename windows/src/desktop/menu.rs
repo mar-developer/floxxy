@@ -11,6 +11,7 @@ pub const SITE: u16 = 16;
 pub const PRIVACY: u16 = 18;
 #[cfg(not(feature = "store"))]
 pub const RELEASES: u16 = 17;
+pub const SCREENSHOTS: u16 = 19;
 pub const SMALL: u16 = 20;
 pub const MEDIUM: u16 = 21;
 pub const LARGE: u16 = 22;

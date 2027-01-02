@@ -75,7 +75,7 @@ impl App {
             recovery: Failures::default(),
             tray_dismissed: None,
             save_volume: None,
-            overlays: display::Stack::default(),
+            overlays: display::Stack::new(settings.screenshots),
             audio: audio::Audio::new(),
             panel: None,
 
@@ -230,6 +230,10 @@ impl App {
             MEDIUM => s.size = Size::Medium,
             LARGE => s.size = Size::Large,
             PAUSE => s.paused = !s.paused,
+            SCREENSHOTS if display::can_exclude_from_capture() => {
+                s.screenshots = !s.screenshots;
+                self.overlays.set_screenshots(s.screenshots);
+            }
             STARTUP => {
                 if let Err(e) = startup(!s.startup) {
                     notify_error(&format!("Couldn’t change Start with Windows. {e}"));

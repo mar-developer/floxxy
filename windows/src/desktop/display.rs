@@ -173,6 +173,37 @@ impl Drop for Bitmap {
     }
 }
 
+// Before Windows 10 version 2004, exclusion would leave a blank box.
+// RtlGetVersion reads the build without a compatibility manifest.
+pub fn can_exclude_from_capture() -> bool {
+    use windows_sys::{
+        Wdk::System::SystemServices::RtlGetVersion,
+        Win32::System::SystemInformation::OSVERSIONINFOW,
+    };
+    static SUPPORTED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
+        let mut version = OSVERSIONINFOW {
+            dwOSVersionInfoSize: size_of::<OSVERSIONINFOW>() as u32,
+            ..Default::default()
+        };
+        unsafe { RtlGetVersion(&mut version) == 0 && version.dwBuildNumber >= 19041 }
+    });
+    *SUPPORTED
+}
+
+fn set_capture(window: HWND, screenshots: bool) {
+    if can_exclude_from_capture() {
+        let affinity = if screenshots {
+            WDA_NONE
+        } else {
+            WDA_EXCLUDEFROMCAPTURE
+        };
+        // Capture is best effort. Keep displaying the chicken if Windows refuses.
+        unsafe {
+            SetWindowDisplayAffinity(window, affinity);
+        }
+    }
+}
+
 struct Overlay {
     window: Window,
     surface: Bitmap,
@@ -266,6 +297,7 @@ fn present(old: Option<Overlay>, p: Picture) -> Result<Overlay> {
 #[derive(Default)]
 pub struct Stack {
     windows: BTreeMap<u32, Overlay>,
+    screenshots: bool,
     order: Vec<HWND>,
     next_order: Vec<HWND>,
     visible: bool,
@@ -274,6 +306,20 @@ pub struct Stack {
 }
 
 impl Stack {
+    pub fn new(screenshots: bool) -> Self {
+        Self {
+            screenshots,
+            ..Self::default()
+        }
+    }
+
+    pub fn set_screenshots(&mut self, screenshots: bool) {
+        self.screenshots = screenshots;
+        for view in self.windows.values() {
+            set_capture(view.window.0, screenshots);
+        }
+    }
+
     pub fn clear(&mut self) {
         self.windows.clear();
         self.order.clear();
@@ -293,7 +339,12 @@ impl Stack {
     ) -> Result<bool> {
         self.next_order.clear();
         reconcile(&mut self.windows, pictures, |old, p| -> Result<_> {
+            let new = old.is_none();
             let view = present(old, p)?;
+            // The layered surface exists now, but the window is still hidden.
+            if new {
+                set_capture(view.window.0, self.screenshots);
+            }
             self.next_order.push(view.window.0);
             Ok(view)
         })?;
@@ -328,6 +379,47 @@ impl Stack {
         self.above = above;
         self.visible = visible;
         Ok(true)
+    }
+}
+
+#[test]
+fn screenshot_switch_covers_existing_and_new_pictures() {
+    if !can_exclude_from_capture() {
+        return;
+    }
+    register().unwrap();
+    let mut stack = Stack::new(false);
+    for (count, screenshots) in [(2, false), (3, true), (4, false)] {
+        stack.set_screenshots(screenshots);
+        let pictures = (0..count).map(|id| Picture {
+            id,
+            x: 0.,
+            y: 0.,
+            w: 2.,
+            h: 2.,
+            width_px: 1,
+            height_px: 1,
+            pixels: &[255, 0, 0, 255],
+            changed: true,
+        });
+        stack
+            .show(pictures, false, HWND_TOPMOST, Instant::now())
+            .unwrap();
+        for view in stack.windows.values() {
+            let mut affinity = 0;
+            assert_ne!(
+                unsafe { GetWindowDisplayAffinity(view.window.0, &mut affinity) },
+                0
+            );
+            assert_eq!(
+                affinity,
+                if screenshots {
+                    WDA_NONE
+                } else {
+                    WDA_EXCLUDEFROMCAPTURE
+                }
+            );
+        }
     }
 }
 

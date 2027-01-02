@@ -125,7 +125,7 @@ impl Panel {
                 )?;
             } else {
                 c.fill(rect(14., 71., 234., 1.), 0., t.line);
-                c.fill(rect(14., 218., 234., 1.), 0., t.line);
+                c.fill(rect(14., startup_y() + 39., 234., 1.), 0., t.line);
                 c.label("Size", rect(16., 111., 120., 34.), 13, false, LEFT, t.ink)?;
                 c.fill(rect(150., 113., 97., 30.), 7., t.plate);
             }
@@ -229,13 +229,19 @@ impl Panel {
                             PICK => "Pick a chicken…",
                             PAUSE if s.paused => "✓ Pause",
                             PAUSE => "Pause",
+                            SCREENSHOTS => "Show in screenshots",
                             STARTUP => "Start with Windows",
                             ABOUT => "About Floxxy",
                             _ => "Quit",
                         };
                         c.label(label, row, 13, false, LEFT, t.ink)?;
-                        if matches!(id, SOUNDS | STARTUP) {
-                            let on = if id == SOUNDS { s.sounds } else { s.startup };
+                        let switch = match id {
+                            SOUNDS => Some(s.sounds),
+                            SCREENSHOTS => Some(s.screenshots),
+                            STARTUP => Some(s.startup),
+                            _ => None,
+                        };
+                        if let Some(on) = switch {
                             let x = row.right - 36.;
                             let y = row.top + 7.;
                             c.fill(rect(x, y, 36., 20.), 10., if on { t.accent } else { t.off });

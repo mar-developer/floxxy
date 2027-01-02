@@ -86,6 +86,7 @@ pub struct Settings {
     pub volume: u8,
     /// Session only. Every launch starts with the chicken visible.
     pub paused: bool,
+    pub screenshots: bool,
     pub startup: bool,
 }
 impl Default for Settings {
@@ -101,6 +102,7 @@ impl Default for Settings {
             sounds: true,
             volume: 75,
             paused: false,
+            screenshots: false,
             startup: false,
         }
     }
@@ -166,6 +168,7 @@ impl Settings {
                 }
                 "sounds" => s.sounds = v.parse().unwrap_or(s.sounds),
                 "volume" => s.volume = v.parse::<u8>().unwrap_or(s.volume).min(100),
+                "screenshots" => s.screenshots = v.parse().unwrap_or(s.screenshots),
                 "startup" => s.startup = v.parse().unwrap_or(s.startup),
                 _ => {}
             }
@@ -179,6 +182,7 @@ impl Settings {
             sounds,
             volume,
             paused: _,
+            screenshots,
             startup,
         } = self;
         let size = match size {
@@ -187,7 +191,7 @@ impl Settings {
             Size::Large => "large",
         };
         let text = format!(
-            "chicken={id}\nsize={size}\nsounds={sounds}\nvolume={volume}\nstartup={startup}\n"
+            "chicken={id}\nsize={size}\nsounds={sounds}\nvolume={volume}\nscreenshots={screenshots}\nstartup={startup}\n"
         );
         fs::create_dir_all(path.parent().unwrap())?;
         Self::replace(path, text.as_bytes())
@@ -356,12 +360,13 @@ mod tests {
         fs::create_dir(&folder).unwrap();
         let free = folder.join("free.txt");
         let store = folder.join("store.txt");
-        let original = b"paused=true\nvolume=25\nsize=large\n";
+        let original = b"paused=true\nvolume=25\nsize=large\nscreenshots=true\n";
         fs::write(&free, original).unwrap();
         Settings::import_once(&store, &free);
         let imported = Settings::load(&store);
         assert_eq!(imported.volume, 25);
         assert_eq!(imported.size, Size::Large);
+        assert!(imported.screenshots);
         assert_eq!(fs::read(&free).unwrap(), original);
         fs::remove_file(&free).unwrap();
         Settings::import_once(&store, &free);
@@ -476,6 +481,12 @@ mod tests {
         }
     }
     #[test]
+    fn screenshots_are_off_by_default_and_in_older_profiles() {
+        assert!(!Settings::default().screenshots);
+        assert!(!Settings::parse("volume=75\nstartup=true\n").screenshots);
+        assert!(!Settings::parse("screenshots=invalid\n").screenshots);
+    }
+    #[test]
     fn settings_round_trip() {
         let path =
             std::env::temp_dir().join(format!("floxxy-round-trip-{}.txt", std::process::id()));
@@ -485,6 +496,7 @@ mod tests {
             sounds: false,
             volume: 30,
             paused: true,
+            screenshots: true,
             startup: true,
         };
         for value in [s, Settings::default()] {

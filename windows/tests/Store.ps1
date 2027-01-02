@@ -120,12 +120,13 @@ try {
     Remove-Store
 
     Install-Free
+    Add-Content $prefs 'screenshots=true' -Encoding Ascii
     $saved = (Get-FileHash $prefs).Hash
     $app = Install-Store 'store'
     $exe = Join-Path $app.InstallLocation 'Floxxy.exe'
 
     # A first launch with the installed free app closed must still import.
-    & .\target\Desktop.exe $exe store-migrated $free $app.PackageFullName
+    & .\target\Desktop.exe $exe store-import $free $app.PackageFullName
     if ($LASTEXITCODE) { throw 'Failed first launch with the free app closed' }
     # The host accepts WM_CLOSE immediately but takes three seconds to exit.
     $slow = "$PWD\target\Floxxy.exe"
