@@ -10,7 +10,7 @@ const shareAlt = 'FLOXXY. A chicken for your mouse pointer. Ruby and three chick
 const questions = [
   ['How do I hide her?', 'Press Control + Option + Command + F on Mac or Ctrl + Alt + Shift + F on Windows. Press it again to bring her back. You can also choose Pause in the Floxxy menu.'],
   ['Can I turn the sounds off?', 'Yes. Open Floxxy in the Mac menu bar or the Windows system tray. Switch off Sounds, or turn down the volume.'],
-  ['What does Floxxy collect?', 'Floxxy reads your pointer movements, clicks and scrolling on your computer. It saves your settings there. It doesn’t send your activity anywhere.'],
+  ['What does Floxxy collect?', 'Floxxy reads your pointer movements, clicks and scrolling on your computer. It saves your settings there. The app doesn’t send your activity anywhere; this website counts visits with Cloudflare Web Analytics.'],
 ];
 
 function support(address) {

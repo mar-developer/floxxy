@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { renderShare, writeShare } from './share.mjs';
 import { page } from './page.mjs';
+import { privacy } from './privacy.mjs';
 import { localDownloads } from './downloads.mjs';
 import { farmPieces } from './art.mjs';
 
@@ -105,6 +106,8 @@ function sleeper(density) {
 save(out + '/asleep.webp', sleeper(3));
 if (process.env.FLOXXY_SHARE_CHROME) renderShare(still, process.env.FLOXXY_SHARE_CHROME);
 writeShare(out);
+// GitHub Pages serves this at /privacy, the address the app and both stores use.
+save(out + '/privacy.html', privacy());
 
 function data(mime, bytes) {
   return 'data:' + mime + ';base64,' + bytes.toString('base64');
@@ -154,7 +157,7 @@ for (const preview of [false, true]) {
   const style = face + (preview ? tight : '');
   const policy = "default-src 'none'; base-uri 'none'; form-action 'none'; " + (preview
     ? "media-src data:; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'"
-    : `media-src 'self'; img-src 'self'; font-src 'self'; style-src ${hash(style)} 'self'; script-src 'self' ${hash(lenis)} 'wasm-unsafe-eval'; connect-src 'self'`);
+    : `media-src 'self'; img-src 'self'; font-src 'self'; style-src ${hash(style)} 'self'; script-src 'self' ${hash(lenis)} 'wasm-unsafe-eval' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com`);
   const html = page({
     preview, release, local, coffee, flock, icon, policy, site: process.env.FLOXXY_SITE_URL,
     demo: {
@@ -172,7 +175,8 @@ for (const preview of [false, true]) {
 <script type="application/octet-stream" id="wasm">${compressed.toString('base64')}</script>
 <script type="application/json" id="sounds">${JSON.stringify(clips.map(clip => readFileSync(out + '/' + clip + '.mp3').toString('base64')))}</script>
 <script type="application/octet-stream" id="scripts">${pack(lenis + plain)}</script><script>${unpack}</script>`
-      : `<script src="lenis.js" integrity="${hash(lenis).slice(1, -1)}" defer></script><script src="yard.js" data-clips="${clips.join(' ')}" defer></script>`,
+      : `<script src="lenis.js" integrity="${hash(lenis).slice(1, -1)}" defer></script><script src="yard.js" data-clips="${clips.join(' ')}" defer></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e74b1127ec0e4d5caeda10f21dc69ad4"}'></script>`,
   });
   const dest = preview ? `target/web-bold.html` : out + '/index.html';
   const size = Buffer.byteLength(html);
